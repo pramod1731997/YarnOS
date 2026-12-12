@@ -30,9 +30,16 @@ def send(client, action, **fields):
 assert send(owner,"setup",login="owner",password="example-owner-123",label="Desktop",setup="temporary-ci-key")["result"] == "setup"
 credentials = dict(login="helper",password="example-helper-123")
 assert send(owner,"add",role="helper",unit="U01",**credentials)["result"] == "add"
-assert send(helper,"login",label="Tablet",**credentials)["result"] == "pending"
+assert send(helper,"login",label="Tablet",**credentials)["result"] == "login"
+assert send(device(),"login",login="owner",password="example-owner-123",label="Second browser")["result"] == "pending"
+worker = device()
+worker_credentials = dict(login="worker", password="example-worker-123")
+assert send(owner,"add",role="worker",unit="U01",**worker_credentials)["result"] == "add"
+assert send(worker,"login",label="Phone",**worker_credentials)["result"] == "login"
 view = send(owner,"view")
 target = next(row["id"] for row in view["devices"] if row["login"] == "helper")
+assert send(owner,"revoke",target=target)["result"] == "revoke"
+assert send(helper,"login",label="Tablet",**credentials)["result"] == "revoked"
 assert send(owner,"approve",target=target)["result"] == "approve"
 assert send(helper,"login",label="Tablet",**credentials)["result"] == "login"
 restricted = send(helper,"view")

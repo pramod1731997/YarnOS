@@ -30,13 +30,6 @@ try {
     await page.waitForSelector('button[data-action=disable]');
     await click('logout');
     await enter('helper');
-    await page.getByText('Awaiting owner approval').waitFor();
-    await enter('owner');
-    await click('devices');
-    await click('approve');
-    await page.waitForSelector('button[data-action=revoke]');
-    await click('logout');
-    await enter('helper');
     await page.getByText('Entry access · U01').waitFor();
     assert.equal(await page.locator('#metrics, button[data-action=people]').count(),0);
     for (const language of ['hi','mr','en']) {

@@ -110,10 +110,14 @@ static class Access
             }
             cookie.MaxAge = TimeSpan.FromDays(365);
             http.Response.Cookies.Append("device", key, cookie);
+            var role = await Read("SELECT role FROM yarnos.account WHERE login=$1", actor);
+            var autoApprove = action == "setup" || role is "helper" or "worker";
             var deviceId = await Read("""
-                INSERT INTO yarnos.device(login,key_hash,label,state) VALUES($1,$2,$3,$4)
-                ON CONFLICT(login,key_hash) DO UPDATE SET key_hash=excluded.key_hash RETURNING id::text
-                """, actor, Hash(key), label, action == "setup" ? "approved" : "pending");
+                INSERT INTO yarnos.device AS existing(login,key_hash,label,state) VALUES($1,$2,$3,$4)
+                ON CONFLICT(login,key_hash) DO UPDATE
+                SET state = CASE WHEN existing.state='pending' THEN excluded.state ELSE existing.state END
+                RETURNING id::text
+                """, actor, Hash(key), label, autoApprove ? "approved" : "pending");
             var id = deviceId!;
             label = (await Read("SELECT label FROM yarnos.device WHERE id=$1::uuid", id))!;
             var state = await Read("SELECT state FROM yarnos.device WHERE id=$1::uuid", id);

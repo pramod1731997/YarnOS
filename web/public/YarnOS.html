@@ -198,7 +198,7 @@ const words = {
   on:['running','चालू','चालू'],
   ready:['All machines are running','सभी मशीनें चालू हैं','सर्व यंत्रे चालू आहेत'],
   empty:['Add units in the database first.','पहले डेटाबेस में यूनिट जोड़ें।','प्रथम डेटाबेसमध्ये युनिट जोडा.'],
-  instruction:['Sign in once with the new account to request device approval.','डिवाइस की अनुमति माँगने के लिए नए खाते से लॉग इन करें।','उपकरणाच्या मंजुरीसाठी नवीन खात्याने लॉग इन करा.']
+  instruction:['Helpers and workers can sign in immediately.','सहायक और कामगार तुरंत लॉग इन कर सकते हैं।','मदतनीस आणि कामगार लगेच लॉग इन करू शकतात.']
 };
 let language = 'en';
 const t = key => words[key]?.[['en','hi','mr'].indexOf(language)] ?? key;
@@ -287,6 +287,10 @@ async function localRequest(input) {
     if(!own) {
       own={id:previewId(),login,label,state:'pending'};
       db.devices.push(own);
+    }
+    // An owner-created staff account also authorizes previously pending sign-ins.
+    if(own.state==='pending' && ['helper','worker'].includes(account.role)) {
+      own.state='approved';
     }
     if(own.state!=='approved') return record(own.state,own.id,login,own.label);
     const response=record('login',own.id,login,own.label);
