@@ -58,21 +58,40 @@ header{padding:14px 0}.logo{font-size:21px}
   .heading select{width:100%}
   td:first-child{overflow-wrap:anywhere;max-width:145px}
 }
+
+button,input{font:inherit;color:inherit;border-radius:10px;background:white;border:1px solid var(--line);padding:11px 15px}
+button{cursor:pointer;font-weight:600}
+button:hover{border-color:var(--brand);color:var(--brand)}
+button.primary,button[aria-pressed=true]{background:var(--brand);color:white}
+nav,.session,.item{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav{margin-bottom:18px}
+.session,.item{justify-content:space-between;padding:14px 0}
+.item{border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.item:last-child{border-bottom:0}
+.item div{min-width:0}
+.auth{max-width:420px;margin:5vh auto;padding:30px;box-shadow:0 16px 50px #2520630a}
+.auth h1{font-size:26px}
+form label{display:block;margin-top:18px;font-weight:600;font-size:14px}
+form input,form select,form button{display:block;width:100%;margin-top:7px}
+form input{font-size:16px;font-weight:400}
+form button{margin-top:22px}
+form small{font-size:12px}
+form p{margin-top:12px}
+#message:not(:empty){color:#963d18;background:#ffede2;padding:12px;border-radius:10px;margin-top:16px}
+#mode{text-align:center;margin:16px auto}
+@media(max-width:540px){
+ nav{display:grid;grid-template-columns:1fr 1fr}
+ .auth{margin-top:12px;padding:22px}
+ .session b{overflow-wrap:anywhere}
+ header select{max-width:45%}
+}
 </style>
-<body>
-<main>
-<header><div class="logo"><span class="mark"><i></i><i></i><i></i></span>YarnOS</div><small>Owner · Sample data</small></header>
-<div class="row heading"><div><h1>Production overview</h1><p>Saturday, 12 December 2026</p></div>
-<select aria-label="TFO unit" id="unit"><option value="all">All units</option><option value="0">Unit 01</option><option value="1">Unit 02</option></select></div>
-<div class="metrics" id="metrics" aria-live="polite"></div>
-<div class="pair">
-<section><div class="row"><h2>Net production</h2><small>6–12 Dec · kg</small></div><div class="bars" id="bars"></div></section>
-<section id="fleet"><div class="row"><h2>Machines</h2><span class="tag" id="status"></span></div><div class="grid" id="machines"></div><p id="service"></p></section>
-</div>
-<section><div class="row"><h2>Latest cartons</h2><small>By packing time</small></div>
-<table><thead><tr><th>Serial number</th><th>Twist</th><th>Cones</th><th>Net kg</th></tr></thead><tbody id="cartons"></tbody></table></section>
-</main>
-<script>
+<body><main>
+<header><div class="logo"><span class="mark"><i></i><i></i><i></i></span>YarnOS</div>
+<select id="language" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option></select></header>
+<p id="mode"></p><div id="message" role="status"></div><div id="content"></div>
+</main><script>
+
 const el = id => document.getElementById(id);
 const units = [
   {id:1, kg:[395,340,415,370,435,405,455], count:19, stock:3020, down:4},
@@ -91,24 +110,348 @@ function render(){
   const count = sum(u=>u.count);
   const running = sum(u=>u.down ? 5 : 6);
   const cards = [
-    ['Packed today',daily[6],'kg','Yesterday · '+daily[5]+' kg'],
-    ['Cartons today',count,'',(daily[6]/count).toFixed(2)+' kg per carton'],
-    ['Raw yarn',sum(u=>u.stock).toLocaleString('en-IN'),'kg','Available at unit'+(active.length>1?'s':'')],
-    ['Running machines',running,'/ '+active.length*6,(active.length*6-running)+' in maintenance']
+    [t('packed'),daily[6],'kg',t('yesterday')+' · '+daily[5]+' kg'],
+    [t('today'),count,'',(daily[6]/count).toFixed(2)+' '+t('per')],
+    [t('raw'),sum(u=>u.stock).toLocaleString('en-IN'),'kg',t('stock')],
+    [t('running'),running,'/ '+active.length*6,(active.length*6-running)+' '+t('maintenance')]
   ];
   el('metrics').innerHTML=cards.map(([title,n,s,hint])=>
     '<article><p>'+title+'</p><strong>'+n+' <span>'+s+'</span></strong><p>'+hint+'</p></article>').join('');
   el('bars').innerHTML=daily.map((kg,i)=>
     '<div class="bar">'+kg+'<i style="height:'+kg/Math.max(...daily)*64+'%"></i><small>'+(6+i)+'</small></div>').join('');
-  el('status').textContent=running+' running';
+  el('status').textContent=running+' '+t('on');
   el('machines').innerHTML=active.map(u=>Array.from({length:6},(_,i)=>
     '<div class="machine '+(u.down===i+1?'paused':'')+'">U0'+u.id+' · M0'+(i+1)+'</div>').join('')).join('');
-  el('service').textContent=active.some(u=>u.down)?'U01 · M04 is under maintenance.':'All machines are running.';
+  el('service').textContent=active.some(u=>u.down)?'U01 · M04 '+t('maintenance'):t('ready');
   el('cartons').innerHTML=cartons.filter(([id])=>active.some(u=>u.id===id)).map(([id,serial,twist,cones,kg])=>
     '<tr><td>U0'+id+'-'+serial+'</td><td>'+twist+'</td><td>'+cones+'</td><td>'+kg+'</td></tr>').join('');
 }
-el('unit').onchange=render;
-render();
-</script>
-</body>
-</html>
+function dashboard(){return `<div class="row heading"><div><h1>${t('title')}</h1><p>${t('sample')} · 12/12/2026</p></div>
+<select aria-label="TFO unit" id="unit"><option value="all">${t('all')}</option><option value="0">${t('unit')} 01</option><option value="1">${t('unit')} 02</option></select></div>
+<div class="metrics" id="metrics" aria-live="polite"></div>
+<div class="pair">
+<section><div class="row"><h2>${t('net')}</h2><small>06–12/12 · kg</small></div><div class="bars" id="bars"></div></section>
+<section id="fleet"><div class="row"><h2>${t('machines')}</h2><span class="tag" id="status"></span></div><div class="grid" id="machines"></div><p id="service"></p></section>
+</div>
+<section><div class="row"><h2>${t('latest')}</h2><small>${t('time')}</small></div>
+<table><thead><tr><th>${t('serial')}</th><th>${t('twist')}</th><th>${t('cones')}</th><th>${t('weight')}</th></tr></thead><tbody id="cartons"></tbody></table></section>
+`}
+const words = {
+  setup:['Create owner account','मालिक का खाता बनाएँ','मालकाचे खाते तयार करा'],
+  login:['Sign in','लॉग इन करें','लॉग इन करा'],
+  logout:['Sign out','लॉग आउट','लॉग आउट'],
+  username:['Username','यूज़रनेम','वापरकर्ता नाव'],
+  password:['Password','पासवर्ड','पासवर्ड'],
+  hint:['3–40 characters · a–z, 0–9, . _ -','3–40 अक्षर · a–z, 0–9, . _ -','3–40 अक्षरे · a–z, 0–9, . _ -'],
+  length:['10–128 characters','10–128 अक्षर','10–128 अक्षरे'],
+  key:['Owner setup key','मालिक की सेटअप कुंजी','मालकाची सेटअप किल्ली'],
+  device:['Device name','डिवाइस का नाम','उपकरणाचे नाव'],
+  local:['Offline preview · Test accounts on this device only','ऑफ़लाइन पूर्वावलोकन · केवल इस डिवाइस पर परीक्षण खाते','ऑफलाइन पूर्वावलोकन · फक्त या उपकरणावर चाचणी खाती'],
+  server:['Connected workspace','साझा कार्यक्षेत्र','सामायिक कार्यक्षेत्र'],
+  owner:['Owner','मालिक','मालक'],
+  helper:['Helper','सहायक','मदतनीस'],
+  worker:['Worker','कामगार','कामगार'],
+  overview:['Overview','सारांश','आढावा'],
+  people:['Accounts','खाते','खाती'],
+  devices:['Devices','डिवाइस','उपकरणे'],
+  activity:['Activity','गतिविधि','नोंदी'],
+  role:['Role','भूमिका','भूमिका'],
+  unit:['Unit','यूनिट','युनिट'],
+  add:['Create staff account','कर्मचारी का खाता बनाएँ','कर्मचाऱ्याचे खाते तयार करा'],
+  language:['Language','भाषा','भाषा'],
+  pending:['Awaiting owner approval','मालिक की अनुमति बाकी है','मालकाची मंजुरी बाकी आहे'],
+  approved:['Approved','स्वीकृत','मंजूर'],
+  revoked:['Access revoked','अनुमति रद्द','प्रवेश रद्द'],
+  approve:['Approve','अनुमति दें','मंजूर करा'],
+  revoke:['Revoke','अनुमति हटाएँ','प्रवेश रद्द करा'],
+  enable:['Activate','सक्रिय करें','सक्रिय करा'],
+  disable:['Deactivate','निष्क्रिय करें','निष्क्रिय करा'],
+  denied:['Access denied. Check credentials and account status.','प्रवेश नहीं मिला। खाता और पासवर्ड जाँचें।','प्रवेश नाकारला. खाते व पासवर्ड तपासा.'],
+  duplicate:['Username already exists','यूज़रनेम पहले से मौजूद है','हे नाव आधीच वापरले आहे'],
+  invalid:['Check the entered details','विवरण जाँचें','तपशील तपासा'],
+  expired:['Sign in again','फिर से लॉग इन करें','पुन्हा लॉग इन करा'],
+  failed:['Unable to continue. Check connectivity and storage, then retry.','कनेक्शन और स्टोरेज जाँचकर दोबारा कोशिश करें।','जोडणी व स्टोरेज तपासून पुन्हा प्रयत्न करा.'],
+  limited:['Too many attempts. Retry after one minute.','एक मिनट बाद फिर कोशिश करें।','एक मिनिटानंतर पुन्हा प्रयत्न करा.'],
+  retry:['Retry','फिर से कोशिश करें','पुन्हा प्रयत्न करा'],
+  access:['Entry access','एंट्री की अनुमति','नोंद करण्याचा प्रवेश'],
+  future:['Packing forms will be added in a later phase.','पैकिंग फ़ॉर्म अगले चरण में जुड़ेंगे।','पॅकिंगचे फॉर्म पुढील टप्प्यात उपलब्ध होतील.'],
+  sample:['Sample data','उदाहरण डेटा','नमुना माहिती'],
+  title:['Production overview','उत्पादन सारांश','उत्पादनाचा आढावा'],
+  all:['All units','सभी यूनिट','सर्व युनिट'],
+  net:['Net production','शुद्ध उत्पादन','निव्वळ उत्पादन'],
+  machines:['Machines','मशीनें','यंत्रे'],
+  latest:['Latest cartons','नवीनतम कार्टन','नवीन कार्टन'],
+  time:['By packing time','पैकिंग समय के अनुसार','पॅकिंग वेळेनुसार'],
+  serial:['Serial number','क्रमांक','अनुक्रमांक'],
+  twist:['Twist','ट्विस्ट','ट्विस्ट'],
+  cones:['Cones','कोन','कोन'],
+  weight:['Net kg','शुद्ध किलो','निव्वळ किलो'],
+  packed:['Packed today','आज की पैकिंग','आजचे पॅकिंग'],
+  yesterday:['Yesterday','कल','काल'],
+  today:['Cartons today','आज के कार्टन','आजचे कार्टन'],
+  per:['kg per carton','किलो प्रति कार्टन','किलो प्रति कार्टन'],
+  raw:['Raw yarn','कच्चा धागा','कच्चे सूत'],
+  stock:['Available stock','उपलब्ध स्टॉक','उपलब्ध साठा'],
+  running:['Running machines','चालू मशीनें','चालू यंत्रे'],
+  maintenance:['under maintenance','मरम्मत में','दुरुस्ती सुरू'],
+  on:['running','चालू','चालू'],
+  ready:['All machines are running','सभी मशीनें चालू हैं','सर्व यंत्रे चालू आहेत'],
+  empty:['Add units in the database first.','पहले डेटाबेस में यूनिट जोड़ें।','प्रथम डेटाबेसमध्ये युनिट जोडा.'],
+  instruction:['Sign in once with the new account to request device approval.','डिवाइस की अनुमति माँगने के लिए नए खाते से लॉग इन करें।','उपकरणाच्या मंजुरीसाठी नवीन खात्याने लॉग इन करा.']
+};
+let language = 'en';
+const t = key => words[key]?.[['en','hi','mr'].indexOf(language)] ?? key;
+const escapeText = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;')
+  .replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+
+// The downloadable single-device demonstration has a private browser-local account list.
+const standalone = location.protocol === 'file:' || location.hostname === 'appassets.androidplatform.net' ||
+  location.pathname.endsWith('/YarnOS.html');
+const storageKey = 'yarnos.preview.access.v1';
+let sessionId = null;
+
+async function passwordProof(password, salt) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({
+    name:'PBKDF2', salt:encoder.encode(salt), iterations:600000, hash:'SHA-256'
+  },key,256);
+  return btoa(String.fromCharCode(...new Uint8Array(bits)));
+}
+
+async function localRequest(input) {
+  const db = JSON.parse(localStorage.getItem(storageKey)) || {users:[],devices:[],logs:[]};
+  const {action,target,role,unit,password,label} = input;
+  const login = input.login?.trim().toLowerCase();
+  const account = db.users.find(u=>u.login===login);
+  const device = db.devices.find(d=>d.id===sessionId && d.state==='approved');
+  const user = db.users.find(u=>u.login===device?.login && u.enabled);
+  function record(result, subject='', actor=user?.login || login, name=device?.label || label) {
+    db.logs.unshift({actor,action:result,target:subject,device:name,at:new Date().toISOString()});
+    db.logs.length = Math.min(db.logs.length,100);
+    localStorage.setItem(storageKey,JSON.stringify(db));
+    return {result};
+  }
+  if(action==='init') return {ownerExists:db.users.length>0};
+  if(['setup','add','login'].includes(action) &&
+    (!/^[a-z0-9._-]{3,40}$/.test(login) || password.length<10 || password.length>128)) return {result:'invalid'};
+  if(action==='add' || action==='setup') {
+    const owner = action==='setup';
+    if(owner ? db.users.length : user?.role!=='owner') return {result:'denied'};
+    if(!owner && (!['worker','helper'].includes(role) || !['U01','U02'].includes(unit))) return {result:'invalid'};
+    if(account) return {result:'duplicate'};
+    const salt = crypto.randomUUID();
+    const proof = await passwordProof(password,salt);
+    db.users.push({login,role:owner?'owner':role,unit:owner?null:unit,language:input.language,enabled:true,salt,proof});
+    if(!owner) return record('add',login);
+    const id = crypto.randomUUID();
+    db.devices.push({id,login,label,state:'approved'});
+    const response = record('setup',id);
+    sessionId=id;
+    return response;
+  }
+  if(action==='login') {
+    if(!account?.enabled || await passwordProof(password,account.salt)!==account.proof) return record('denied');
+    let own = db.devices.find(d=>d.login===login);
+    if(!own) {
+      own={id:crypto.randomUUID(),login,label,state:'pending'};
+      db.devices.push(own);
+    }
+    if(own.state!=='approved') return record(own.state,own.id,login,own.label);
+    const response=record('login',own.id,login,own.label);
+    sessionId=own.id;
+    return response;
+  }
+  if(!user) return {result:'expired'};
+  const {salt,proof,...me}=user;
+  me.device=device.id;
+  if(action==='view') {
+    if(user.role!=='owner') return {me};
+    return {me,units:['U01','U02'],users:db.users.map(({login,unit,role,enabled})=>({login,unit,role,enabled})),
+      devices:db.devices,logs:db.logs};
+  }
+  if(action==='logout') {
+    sessionId=null;
+    return record('logout');
+  }
+  if(action==='language') {
+    user.language=input.language;
+    return record('language',input.language);
+  }
+  if(user.role!=='owner') return {result:'denied'};
+  if(action==='disable'||action==='enable') {
+    const staff=db.users.find(u=>u.login===target && u.role!=='owner');
+    if(!staff) return {result:'invalid'};
+    staff.enabled=action==='enable';
+  } else if(action==='approve'||action==='revoke') {
+    const requested=db.devices.find(d=>d.id===target && d.id!==sessionId);
+    if(!requested) return {result:'invalid'};
+    requested.state=action==='approve'?'approved':'revoked';
+  } else return {result:'invalid'};
+  return record(action,target);
+}
+
+async function request(action, fields={}) {
+  const input={action,language,...fields};
+  if(standalone) {
+    if(navigator.locks) return navigator.locks.request(storageKey,()=>localRequest(input));
+    return localRequest(input);
+  }
+  const response=await fetch('/access',{
+    method:'POST', headers:{'Content-Type':'application/json','X-YarnOS':'1'}, body:JSON.stringify(input)
+  });
+  if(response.status===429) return {result:'limited'};
+  if(!response.ok) throw new Error('connection');
+  return response.json();
+}
+
+let screen='overview';
+let signedIn=false;
+let setup=false;
+let busy=false;
+let unitFilter='all';
+let timer;
+const root=el('content');
+const banner=el('message');
+function say(key) {
+  banner.textContent=key ? t(key) : '';
+}
+function setLanguage(value) {
+  language=value;
+  document.documentElement.lang=value;
+  el('language').value=value;
+  el('mode').textContent=t(standalone?'local':'server');
+}
+function button(key,target='') {
+  return `<button type="button" data-action="${key}" data-target="${escapeText(target)}">${t(key)}</button>`;
+}
+function field(key,name=key,type='text',extra='') {
+  return `<label>${t(key)}<input required name="${name}" type="${type}" ${extra}></label>`;
+}
+function credentials(isNew) {
+  return field('username','login','text','autocomplete="username" pattern="[a-zA-Z0-9._\\-]{3,40}" maxlength="40"')+
+    '<small>'+t('hint')+'</small>'+
+    field('password','password','password','minlength="10" maxlength="128" autocomplete="'+(isNew?'new-password':'current-password')+'"')+
+    '<small>'+t('length')+'</small>';
+}
+function loginForm(message='') {
+  clearTimeout(timer);
+  signedIn=false;
+  sessionId=null;
+  unitFilter='all';
+  screen='overview';
+  const action=setup?'setup':'login';
+  root.innerHTML=`<section class="auth"><h1>${t(action)}</h1><form data-action="${action}">
+    ${credentials(setup)}
+    ${field('device','label','text','maxlength="48"')}
+    ${setup&&!standalone ? field('key','setup','password','autocomplete="off"'):''}
+    <button class="primary">${t(action)}</button></form></section>`;
+  root.querySelector('[name=label]').value=localStorage.getItem('yarnos.label')||'';
+  say(message);
+}
+function line(title,summary,control='') {
+  return `<div class="item"><div><b>${escapeText(title)}</b><p>${escapeText(summary)}</p></div>${control}</div>`;
+}
+function people(data) {
+  const rows=data.users.map(u=>line(u.login,[t(u.role),u.unit].filter(Boolean).join(' · '),
+    u.role==='owner'?'':button(u.enabled?'disable':'enable',u.login))).join('');
+  const options=data.units.map(code=>'<option>'+escapeText(code)+'</option>').join('');
+  return `<div class="pair"><section><h2>${t('people')}</h2>${rows}</section>
+    <section><h2>${t('add')}</h2>${options?`<form data-action="add">${credentials(true)}
+    <label>${t('role')}<select name="role"><option value="helper">${t('helper')}</option>
+    <option value="worker">${t('worker')}</option></select></label>
+    <label>${t('unit')}<select name="unit">${options}</select></label>
+    <button class="primary">${t('add')}</button><p>${t('instruction')}</p></form>`:t('empty')}</section></div>`;
+}
+function draw(data) {
+  const me=data.me;
+  signedIn=true;
+  setLanguage(me.language);
+  const owner=me.role==='owner';
+  const nav=owner?['overview','people','devices','activity'].map(key=>
+    `<button data-action="${key}" aria-pressed="${screen===key}">${t(key)}</button>`).join(''):'';
+  root.innerHTML=`<div class="session"><b>${escapeText(me.login)} · ${t(me.role)}</b>${button('logout')}</div>
+    <nav>${nav}</nav><div id="page"></div>`;
+  const page=el('page');
+  if(!owner) {
+    page.innerHTML=`<section><h1>${t('access')} · ${escapeText(me.unit)}</h1><p>${t('future')}</p></section>`;
+    return;
+  }
+  if(screen==='overview') {
+    page.innerHTML=dashboard();
+    el('unit').value=unitFilter;
+    el('unit').onchange=()=>{unitFilter=el('unit').value;render()};
+    render();
+  } else if(screen==='people') page.innerHTML=people(data);
+  else if(screen==='devices') {
+    page.innerHTML='<section><h2>'+t('devices')+'</h2>'+data.devices.map(d=>
+      line(d.label+' · '+d.login,t(d.state)+' · '+d.id.slice(0,8),
+        d.id===me.device?'':button(d.state==='approved'?'revoke':'approve',d.id))).join('')+'</section>';
+  } else {
+    page.innerHTML='<section><h2>'+t('activity')+'</h2>'+data.logs.map(log=>
+      line(log.actor+' · '+t(log.action),[log.target,log.device,new Date(log.at).toLocaleString(language+'-IN')].filter(Boolean).join(' · '))).join('')+'</section>';
+  }
+}
+async function refresh() {
+  const data=await request('view');
+  if(data.me) draw(data);
+  else loginForm(data.result);
+}
+async function start(){
+  setLanguage(localStorage.getItem('yarnos.lang')||'en');
+  const state=await request('init');
+  if(state.result) {say(state.result);return;}
+  setup=!state.ownerExists;
+  loginForm();
+}
+async function run(action,fields={}) {
+  if(busy) return;
+  busy=true;
+  say('');
+  try {
+    if(action==='retry') return await start();
+    if(['overview','people','devices','activity'].includes(action)) screen=action;
+    else {
+      if(fields.label) {
+        fields.label=fields.label.trim();
+        if(!fields.label) return say('invalid');
+        localStorage.setItem('yarnos.label',fields.label);
+      }
+      const response=await request(action,fields);
+      if(response.result==='expired') return loginForm('expired');
+      if(response.result!==action) return say(response.result);
+      if(action==='logout') return loginForm();
+      if(action==='setup'||action==='login') {
+        setup=false;
+        timer=setTimeout(()=>run('logout'),29*60*1000);
+      }
+    }
+    await refresh();
+  } catch {
+    sessionId=null;
+    signedIn=false;
+    root.innerHTML=button('retry');
+    say('failed');
+  } finally {busy=false}
+}
+root.addEventListener('submit',event=>{
+  event.preventDefault();
+  const form=event.target;
+  run(form.dataset.action,Object.fromEntries(new FormData(form)));
+});
+root.addEventListener('click',event=>{
+  const control=event.target.closest('button[data-action]');
+  if(control) run(control.dataset.action,{target:control.dataset.target});
+});
+el('language').onchange=()=>{
+  setLanguage(el('language').value);
+  localStorage.setItem('yarnos.lang',language);
+  if(signedIn) run('language');
+  else loginForm();
+};
+window.addEventListener('storage',event=>{
+  if(signedIn && event.key===storageKey && !busy) run(screen);
+});
+run('retry');
+
+</script></body></html>

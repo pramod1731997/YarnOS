@@ -4,4 +4,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="10.0.0" />
+    <Content Include="../web/public/YarnOS.html" Link="YarnOS.html" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
