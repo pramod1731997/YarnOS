@@ -146,6 +146,7 @@ const words = {
   length:['10–128 characters','10–128 अक्षर','10–128 अक्षरे'],
   key:['Owner setup key','मालिक की सेटअप कुंजी','मालकाची सेटअप किल्ली'],
   device:['Device name','डिवाइस का नाम','उपकरणाचे नाव'],
+  temporary:['Temporary preview · Use test details only. Refreshing or closing this tab clears accounts.','अस्थायी परीक्षण · केवल परीक्षण विवरण दें। पेज फिर से लोड या बंद करने पर खाते मिट जाएँगे।','तात्पुरती चाचणी · फक्त चाचणीसाठी माहिती भरा. पान पुन्हा लोड केल्यास किंवा बंद केल्यास खाती हटतील.'],
   local:['Offline preview · Test accounts on this device only','ऑफ़लाइन पूर्वावलोकन · केवल इस डिवाइस पर परीक्षण खाते','ऑफलाइन पूर्वावलोकन · फक्त या उपकरणावर चाचणी खाती'],
   server:['Connected workspace','साझा कार्यक्षेत्र','सामायिक कार्यक्षेत्र'],
   owner:['Owner','मालिक','मालक'],
@@ -205,12 +206,42 @@ const escapeText = value => String(value).replaceAll('&','&amp;').replaceAll('<'
   .replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 
 // The downloadable single-device demonstration has a private browser-local account list.
-const standalone = location.protocol === 'file:' || location.hostname === 'appassets.androidplatform.net' ||
+const standalone = ['file:', 'content:'].includes(location.protocol) || location.hostname === 'appassets.androidplatform.net' ||
   location.pathname.endsWith('/YarnOS.html');
+// Android file providers may expose an opaque origin with no persistent storage.
+function openStorage() {
+  try {
+    if (standalone && !globalThis.crypto?.subtle) return null;
+    const store = window.localStorage;
+    const probe = 'yarnos.probe';
+    store.setItem(probe,'1');
+    store.removeItem(probe);
+    return store;
+  } catch {
+    return null;
+  }
+}
+const persistentStore = openStorage();
+const volatileData = new Map();
+const previewStore = persistentStore ?? {
+  getItem: key => volatileData.get(key) ?? null,
+  setItem: (key,value) => volatileData.set(key,value)
+};
+function previewId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)),
+    byte => byte.toString(16).padStart(2,'0')).join('');
+}
 const storageKey = 'yarnos.preview.access.v1';
 let sessionId = null;
 
+// Without Web Crypto, keep test verification entirely inside this open tab.
+const tabChecks = new Map();
 async function passwordProof(password, salt) {
+  if (!crypto.subtle) {
+    if (!tabChecks.has(salt)) tabChecks.set(salt, candidate => candidate === password);
+    return tabChecks.get(salt)(password) ? 'match' : 'invalid';
+  }
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
   const bits = await crypto.subtle.deriveBits({
@@ -220,7 +251,7 @@ async function passwordProof(password, salt) {
 }
 
 async function localRequest(input) {
-  const db = JSON.parse(localStorage.getItem(storageKey)) || {users:[],devices:[],logs:[]};
+  const db = JSON.parse(previewStore.getItem(storageKey)) || {users:[],devices:[],logs:[]};
   const {action,target,role,unit,password,label} = input;
   const login = input.login?.trim().toLowerCase();
   const account = db.users.find(u=>u.login===login);
@@ -229,7 +260,7 @@ async function localRequest(input) {
   function record(result, subject='', actor=user?.login || login, name=device?.label || label) {
     db.logs.unshift({actor,action:result,target:subject,device:name,at:new Date().toISOString()});
     db.logs.length = Math.min(db.logs.length,100);
-    localStorage.setItem(storageKey,JSON.stringify(db));
+    previewStore.setItem(storageKey,JSON.stringify(db));
     return {result};
   }
   if(action==='init') return {ownerExists:db.users.length>0};
@@ -240,11 +271,11 @@ async function localRequest(input) {
     if(owner ? db.users.length : user?.role!=='owner') return {result:'denied'};
     if(!owner && (!['worker','helper'].includes(role) || !['U01','U02'].includes(unit))) return {result:'invalid'};
     if(account) return {result:'duplicate'};
-    const salt = crypto.randomUUID();
+    const salt = previewId();
     const proof = await passwordProof(password,salt);
     db.users.push({login,role:owner?'owner':role,unit:owner?null:unit,language:input.language,enabled:true,salt,proof});
     if(!owner) return record('add',login);
-    const id = crypto.randomUUID();
+    const id = previewId();
     db.devices.push({id,login,label,state:'approved'});
     const response = record('setup',id);
     sessionId=id;
@@ -254,7 +285,7 @@ async function localRequest(input) {
     if(!account?.enabled || await passwordProof(password,account.salt)!==account.proof) return record('denied');
     let own = db.devices.find(d=>d.login===login);
     if(!own) {
-      own={id:crypto.randomUUID(),login,label,state:'pending'};
+      own={id:previewId(),login,label,state:'pending'};
       db.devices.push(own);
     }
     if(own.state!=='approved') return record(own.state,own.id,login,own.label);
@@ -294,7 +325,7 @@ async function localRequest(input) {
 async function request(action, fields={}) {
   const input={action,language,...fields};
   if(standalone) {
-    if(navigator.locks) return navigator.locks.request(storageKey,()=>localRequest(input));
+    if(persistentStore && navigator.locks) return navigator.locks.request(storageKey,()=>localRequest(input));
     return localRequest(input);
   }
   const response=await fetch('/access',{
@@ -320,7 +351,7 @@ function setLanguage(value) {
   language=value;
   document.documentElement.lang=value;
   el('language').value=value;
-  el('mode').textContent=t(standalone?'local':'server');
+  el('mode').textContent=t(standalone ? (persistentStore ? 'local' : 'temporary') : 'server');
 }
 function button(key,target='') {
   return `<button type="button" data-action="${key}" data-target="${escapeText(target)}">${t(key)}</button>`;
@@ -346,7 +377,7 @@ function loginForm(message='') {
     ${field('device','label','text','maxlength="48"')}
     ${setup&&!standalone ? field('key','setup','password','autocomplete="off"'):''}
     <button class="primary">${t(action)}</button></form></section>`;
-  root.querySelector('[name=label]').value=localStorage.getItem('yarnos.label')||'';
+  root.querySelector('[name=label]').value=previewStore.getItem('yarnos.label') || (location.protocol==='content:'?'Android':'');
   say(message);
 }
 function line(title,summary,control='') {
@@ -398,9 +429,9 @@ async function refresh() {
   else loginForm(data.result);
 }
 async function start(){
-  setLanguage(localStorage.getItem('yarnos.lang')||'en');
+  setLanguage(previewStore.getItem('yarnos.lang')||'en');
   const state=await request('init');
-  if(state.result) {say(state.result);return;}
+  if(typeof state.ownerExists !== 'boolean') throw new Error('Setup unavailable');
   setup=!state.ownerExists;
   loginForm();
 }
@@ -415,7 +446,7 @@ async function run(action,fields={}) {
       if(fields.label) {
         fields.label=fields.label.trim();
         if(!fields.label) return say('invalid');
-        localStorage.setItem('yarnos.label',fields.label);
+        previewStore.setItem('yarnos.label',fields.label);
       }
       const response=await request(action,fields);
       if(response.result==='expired') return loginForm('expired');
@@ -445,9 +476,9 @@ root.addEventListener('click',event=>{
 });
 el('language').onchange=()=>{
   setLanguage(el('language').value);
-  localStorage.setItem('yarnos.lang',language);
+  previewStore.setItem('yarnos.lang',language);
   if(signedIn) run('language');
-  else loginForm();
+  else run('retry');
 };
 window.addEventListener('storage',event=>{
   if(signedIn && event.key===storageKey && !busy) run(screen);
