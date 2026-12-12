@@ -2,18 +2,13 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>YarnOS · Design studio</title>
+<title>YarnOS · Business dashboard</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:15px Arial,sans-serif;--bg:#f3f4fa;--panel:white;--ink:#191936;--sub:#666984;--line:#e3e4ef;--brand:#5145cf;--ok:#087b69;--soft:#ecebff;background:var(--bg);color:var(--ink);min-height:100vh}
-body.A{--bg:#091524;--panel:#112238;--ink:#f1f7ff;--sub:#a2b7ce;--line:#253951;--brand:#52dcff;--soft:#11394e;--ok:#50e2b5}
-body.C{--panel:#ffffffa8;--line:#ffffffb0;--ink:#142e3b;--sub:#476470;--brand:#086865;--ok:#086865;--soft:#cff3e9;background:radial-gradient(ellipse at 80% 0%,#b5eede,transparent 60%),linear-gradient(125deg,#e5faf5,#e6e4ff);background-attachment:fixed}
-nav,header,.row,.tools,.filters,.metrics,.pair{display:flex;align-items:center;gap:12px}
-nav{justify-content:center;padding:10px;background:#202039;color:white;flex-wrap:wrap}
-button,select{font:inherit;font-weight:600;border-radius:9px;padding:10px 15px;color:inherit;background:transparent;border:1px solid var(--line);cursor:pointer}
-select{background:var(--bg)}
-nav button{border:0;color:#ced0e1;font-size:14px}
-nav button[aria-pressed=true]{background:#fff;color:#1d2039}
+header,.row{display:flex;align-items:center;gap:12px}
+select{font:inherit;font-weight:600;border-radius:9px;padding:10px 15px;color:inherit;background:transparent;border:1px solid var(--line);cursor:pointer}
+select{background:white;min-height:44px}
 header,.row{justify-content:space-between}
 header{padding:20px 0;border-bottom:1px solid var(--line)}
 main{width:min(1140px,92%);margin:auto;padding-bottom:36px}
@@ -26,21 +21,15 @@ small,p{color:var(--sub);font-size:14px;line-height:1.5}
 .heading{margin:25px 0 20px}
 .metrics{display:grid;grid-template-columns:repeat(4,1fr);align-items:stretch;gap:16px}
 article,section{padding:21px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
-.A article,.A section{border-radius:6px}
-.C article,.C section{border-radius:25px;box-shadow:0 8px 30px #1b53640a}
 strong{display:block;font-size:30px;letter-spacing:-1px;margin:9px 0}
 strong span{font-size:16px;letter-spacing:0}
-.B article:first-child{background:#5145cf;color:white}
-.B article:first-child p{color:#eeedff}
-.A strong,.C strong{color:var(--brand)}
+.metrics article:first-child{background:#5145cf;color:white}
+.metrics article:first-child p{color:#eeedff}
 .pair{display:grid;grid-template-columns:1.6fr 1fr;align-items:stretch;gap:16px;margin:16px 0}
-.A .pair{grid-template-columns:1fr 1.5fr}
-.A #fleet{order:-1}
 .bars{display:flex;height:165px;gap:5%;align-items:end;margin:20px 0 0;background:repeating-linear-gradient(0deg,var(--line) 0 1px,transparent 1px 33px)}
 .bar{height:100%;flex:1;display:flex;flex-direction:column;justify-content:end;text-align:center;gap:6px;font-size:12px}
 .bar i{background:var(--brand);opacity:.55;border-radius:6px 6px 0 0}
 .bar:last-child i{opacity:1}
-.C .bar i{border-radius:30px;background:linear-gradient(#098a79,#71cfb4)}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);margin:17px 0 12px;gap:7px}
 .machine{padding:11px 2px;background:var(--soft);color:var(--brand);border-radius:7px;text-align:center;font-size:13px;font-weight:bold}
 .paused{background:#ffe8c5;color:#864709}
@@ -50,9 +39,8 @@ th,td{text-align:left;padding:13px 0;border-bottom:1px solid var(--line)}
 th{color:var(--sub);font-weight:500}tr:last-child td{border:0}td:last-child,th:last-child{text-align:right}
 td:first-child{font-family:monospace;font-weight:600}
 @media(max-width:780px){
-nav{gap:2px}nav button{padding:9px;font-size:12px}
 .metrics,.pair{gap:10px}.metrics{grid-template-columns:1fr 1fr}
-.pair,.A .pair{grid-template-columns:1fr}
+.pair{grid-template-columns:1fr}
 h1{font-size:23px}h2{font-size:16px}
 .heading{margin:18px 0 14px;align-items:start}
 small,p,.tag,select{font-size:12px}select{padding:7px}
@@ -62,19 +50,23 @@ td,th{font-size:12px}td:first-child{font-size:11px}
 td:nth-child(2),th:nth-child(2){display:none}
 header{padding:14px 0}.logo{font-size:21px}
 }
+@media(max-width:960px){
+  .grid{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:420px){
+  .heading{flex-wrap:wrap}
+  .heading select{width:100%}
+  td:first-child{overflow-wrap:anywhere;max-width:145px}
+}
 </style>
-<nav aria-label="Design concept">
-<button data-view="A">A · Industrial</button>
-<button data-view="B">B · Business</button>
-<button data-view="C">C · Glass</button>
-</nav>
+<body>
 <main>
 <header><div class="logo"><span class="mark"><i></i><i></i><i></i></span>YarnOS</div><small>Owner · Sample data</small></header>
 <div class="row heading"><div><h1>Production overview</h1><p>Saturday, 12 December 2026</p></div>
 <select aria-label="TFO unit" id="unit"><option value="all">All units</option><option value="0">Unit 01</option><option value="1">Unit 02</option></select></div>
-<div class="metrics" id="metrics"></div>
+<div class="metrics" id="metrics" aria-live="polite"></div>
 <div class="pair">
-<section><div class="row"><h2>Net production</h2><small>7 days · kg</small></div><div class="bars" id="bars"></div></section>
+<section><div class="row"><h2>Net production</h2><small>6–12 Dec · kg</small></div><div class="bars" id="bars"></div></section>
 <section id="fleet"><div class="row"><h2>Machines</h2><span class="tag" id="status"></span></div><div class="grid" id="machines"></div><p id="service"></p></section>
 </div>
 <section><div class="row"><h2>Latest cartons</h2><small>By packing time</small></div>
@@ -115,13 +107,8 @@ function render(){
   el('cartons').innerHTML=cartons.filter(([id])=>active.some(u=>u.id===id)).map(([id,serial,twist,cones,kg])=>
     '<tr><td>U0'+id+'-'+serial+'</td><td>'+twist+'</td><td>'+cones+'</td><td>'+kg+'</td></tr>').join('');
 }
-function theme(view){
-  document.body.className=view;
-  document.querySelectorAll('nav button').forEach(button=>button.setAttribute('aria-pressed',button.dataset.view===view));
-}
-document.querySelectorAll('nav button').forEach(button=>button.onclick=()=>theme(button.dataset.view));
 el('unit').onchange=render;
-theme('B');
 render();
 </script>
+</body>
 </html>

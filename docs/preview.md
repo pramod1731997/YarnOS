@@ -1,10 +1,13 @@
-# Choosing a dashboard
-Use the same sample day on desktop and phone to compare all three concepts.
+# Business dashboard
 
-| Concept | Best task to try |
-| --- | --- |
-| A · Industrial | Find the stopped machine in Unit 01. |
-| B · Business | Compare packed weight across both units. |
-| C · Glass | Review the week's trend and the latest cartons on a tablet. |
+The web and Android preview share the white and indigo Business layout.
+The owner sees packed weight, carton count, available yarn and machine status above the seven-day chart and latest cartons.
 
-Select Unit 01 for 455 kg, Unit 02 for 362 kg or All units for 817 kg. Machine numbers restart within each unit. The graph shows 6–12 December 2026. Only the owner dashboard is represented. Helper access will use a separate restricted entry form.
+| Unit filter | Packed kg | Cartons | Running machines |
+| --- | ---: | ---: | ---: |
+| All units | 817 | 34 | 11 of 12 |
+| Unit 01 | 455 | 19 | 5 of 6 |
+| Unit 02 | 362 | 15 | 6 of 6 |
+
+The example covers 6–12 December 2026. Unit 01 machine 04 is under maintenance.
+The restricted helper form is a separate future screen.
