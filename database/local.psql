@@ -1,0 +1,14 @@
+\set ON_ERROR_STOP on
+SELECT pg_advisory_lock(719322);
+SELECT to_regclass('yarnos.unit') IS NULL AS install_units \gset
+\if :install_units
+  \ir 001_units.sql
+\endif
+SELECT to_regclass('yarnos.account') IS NULL AS install_access \gset
+\if :install_access
+  \ir 002_access.sql
+\endif
+INSERT INTO yarnos.unit(code,name)
+SELECT code,name FROM (VALUES ('U01','Unit 01'),('U02','Unit 02')) AS defaults(code,name)
+WHERE NOT EXISTS (SELECT 1 FROM yarnos.unit);
+SELECT pg_advisory_unlock(719322);

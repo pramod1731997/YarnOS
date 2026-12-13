@@ -2,6 +2,25 @@
 
 Business dashboard with account and device management. English, हिन्दी and मराठी are available on the sign-in screen and after login. Production and machine figures are examples. Packing, payroll, cross-device offline sync and backups are later milestones.
 
+## Windows 11 local workspace
+
+Use a normal Windows PowerShell terminal, Git for Windows, .NET SDK 10 and Docker Desktop running Linux containers with Compose v2. The first start needs internet to clone this private repo and restore packages and the PostgreSQL image. The included web interface is served directly by ASP.NET. The separate React design host and Android build tools are optional.
+
+From an existing checkout run:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Start-YarnOS.ps1
+```
+
+The same launcher downloaded on its own clones the private repository to the current user's YarnOS folder. Use `-ProjectPath "D:\YarnOS"` for another location. Use `-CheckOnly` to check prerequisites. An existing checkout is used as-is. To update clean main checkouts, stop the server and run `git pull --ff-only` from the project directory.
+
+1. Trust the .NET development certificate for localhost when prompted. The script starts the dedicated yarnos-local Compose project, initializes missing tables, and seeds U01 and U02 only if no units exist.
+2. Wait for the account service check. Open https://localhost:7289 and use the private setup key shown in the terminal to create the first owner. A new key is generated on each start before registration. Use the same regular browser profile for later owner sign-ins.
+3. Keep the window open. Stop the website with Ctrl+C. To stop PostgreSQL too, rerun the launcher with `-Stop`. Restart the same way as step 1. Data lives in Docker volume yarnos-local_data. Preserve this volume and the Windows-user-protected password file under %LOCALAPPDATA%\YarnOS. The volume is not a backup.
+4. Check server.log and server-error.log in that folder if startup fails. Local ports 7289 and 55432 must be free. Avoid sharing credentials, setup keys or connection strings. For account tests use the HTTPS root, since opening a standalone HTML file uses a separate local store.
+
+The PC workspace is loopback-only. Existing HTML test accounts remain in that browser's storage. The Android preview is an independent build and uses local data. Remote access and device sync are pending.
+
 ## Try the single-device preview
 
 Download [YarnOS.html](web/public/YarnOS.html) and open the saved file in a regular Chrome or Edge profile. Keep the same file path and browser profile. The local demo uses browser storage, has two example units, and is intended for fictitious credentials only. Anyone who controls local browser storage can change this demonstration. Clearing site data removes local accounts. It never sends local accounts to a server.

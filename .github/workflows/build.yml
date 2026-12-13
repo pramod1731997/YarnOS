@@ -3,6 +3,18 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
+  windows-launcher:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path ./Start-YarnOS.ps1).Path, [ref]$tokens, [ref]$errors
+          ) | Out-Null
+          if ($errors.Count) { throw ($errors | Out-String) }
   web:
     runs-on: ubuntu-latest
     steps:
@@ -62,14 +74,16 @@ jobs:
       - name: Test account and device permissions
         shell: bash
         run: |
-          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f database/001_units.sql -f database/002_access.sql
-          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -c "INSERT INTO yarnos.unit(code,name) VALUES ('U01','Test unit')"
+          docker compose -f compose.yaml config --quiet
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f database/local.psql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f database/local.psql
           dotnet dev-certs https
           dotnet run --project backend --no-build --no-launch-profile &
           server_pid=$!
           trap 'kill "$server_pid" || true' EXIT
           python3 backend/check-access.py
         env:
+          YARNOS_DB_PASSWORD: local-ci-only
           PGPASSWORD: local-ci-only
           ASPNETCORE_URLS: https://localhost:7289
           ConnectionStrings__YarnOS: Host=localhost;Database=postgres;Username=postgres;Password=local-ci-only

@@ -1,0 +1,20 @@
+name: yarnos-local
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: yarnos
+      POSTGRES_USER: yarnos
+      POSTGRES_PASSWORD: ${YARNOS_DB_PASSWORD:?Start with Start-YarnOS.ps1}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./database:/schema:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "yarnos", "-d", "yarnos"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+volumes:
+  data:
