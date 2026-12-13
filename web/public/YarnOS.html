@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>YarnOS · Business dashboard</title>
+<title>YarnOS 1.3 · Business dashboard</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:15px Arial,sans-serif;--bg:#f3f4fa;--panel:white;--ink:#191936;--sub:#666984;--line:#e3e4ef;--brand:#5145cf;--ok:#087b69;--soft:#ecebff;background:var(--bg);color:var(--ink);min-height:100vh}
@@ -85,10 +85,51 @@ form p{margin-top:12px}
  .session b{overflow-wrap:anywhere}
  header select{max-width:45%}
 }
+body.night{--bg:#111325;--ink:#f0efff;--panel:#1e223a;--line:#383c58;--sub:#b7bdd7;--soft:#373560;--ok:#60dfc0;--brand:#b6b0ff;color-scheme:dark}
+body.night button,body.night input,body.night select{background:var(--panel)}
+body.night .primary,body.night button[aria-pressed=true]{background:#5145cf;color:white}
+body.night .metrics article:first-child{background:#5145cf}
+header{flex-wrap:wrap}
+header .logo{margin-right:auto}
+nav{flex-wrap:nowrap;overflow-x:auto;padding:4px 0;scrollbar-width:thin}
+nav button{white-space:nowrap;flex-shrink:0}
+select,form,input,.cols>*{min-width:0;max-width:100%}
+.floorGrid,.setupGrid,.motorForms,.cols{display:grid;gap:16px}
+.floorGrid{grid-template-columns:repeat(auto-fit,minmax(min(305px,100%),1fr))}
+.setupGrid,.motorForms,.cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+.setupGrid{align-items:start}
+.setupGrid section:first-child{grid-row:span 2}
+.inline,.motorRow{display:flex;gap:10px;align-items:end}
+.inline label{flex:1;min-width:0}
+.inline button{width:auto;max-width:50%;padding-inline:12px}
+.motorRow{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;align-items:center;font-size:14px}
+.motorRow b{background:var(--soft);color:var(--brand);padding:7px 9px;border-radius:9px}
+.motorRow span{overflow-wrap:anywhere}
+.motorRow small{margin-left:auto;font-weight:bold}
+.motorRow .active{color:var(--ok)}
+.motorRow .repair{color:#a45400;background:#ffebce;padding:3px 8px;border-radius:6px}
+.editor{max-width:760px;margin:auto}
+fieldset{border:1px solid var(--line);border-radius:14px;min-width:0;padding:15px;margin:22px 0 0}
+legend{font-weight:700;color:var(--brand)}
+#page .heading{flex-wrap:wrap}
+#page .heading select{max-width:100%}
+#message:not(:empty){position:sticky;top:6px;z-index:2}
+#message.good:not(:empty){background:#d6f9ed;color:#075a46}
+#mode{font-size:13px;margin:10px 0 0}
+@media(max-width:680px){
+ .setupGrid,.motorForms{grid-template-columns:1fr}
+ .motorForms{gap:0}
+ nav{display:flex}
+ header{gap:6px}
+ header select,header button{padding:8px}
+ .heading h1{font-size:22px}
+ .inline button{font-size:13px}
+ .row h2{overflow-wrap:anywhere}
+}
 </style>
 <body><main>
 <header><div class="logo"><span class="mark"><i></i><i></i><i></i></span>YarnOS</div>
-<select id="language" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option></select></header>
+<button id="appearance" type="button"></button><select id="language" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option></select></header>
 <p id="mode"></p><div id="message" role="status"></div><div id="content"></div>
 </main><script>
 
@@ -137,6 +178,47 @@ function dashboard(){return `<div class="row heading"><div><h1>${t('title')}</h1
 <table><thead><tr><th>${t('serial')}</th><th>${t('twist')}</th><th>${t('cones')}</th><th>${t('weight')}</th></tr></thead><tbody id="cartons"></tbody></table></section>
 `}
 const words = {
+  factory:['Factory','कारखाना','कारखाना'],
+  floor:['Machine floor','मशीन की स्थिति','यंत्रांची स्थिती'],
+  totalUnits:['Units','यूनिट','युनिट'],
+  spindles:['Spindles','स्पिंडल','स्पिंडल'],
+  each:['Spindles per machine','प्रति मशीन स्पिंडल','प्रति यंत्र स्पिंडल'],
+  motors:['Motors','मोटर','मोटर'],
+  motor:['Motor','मोटर','मोटर'],
+  motorRun:['Running motors','चालू मोटर','चालू मोटर'],
+  addUnit:['Add unit','यूनिट जोड़ें','युनिट जोडा'],
+  renameUnit:['Rename unit','यूनिट का नाम बदलें','युनिटचे नाव बदला'],
+  unitName:['Unit name','यूनिट का नाम','युनिटचे नाव'],
+  addCompany:['Add purchasing company','खरीद कंपनी जोड़ें','खरेदी कंपनी जोडा'],
+  companyName:['Company name','कंपनी का नाम','कंपनीचे नाव'],
+  companies:['Purchasing companies','खरीद कंपनियाँ','खरेदी कंपन्या'],
+  addMachines:['Add machines','मशीन जोड़ें','यंत्रे जोडा'],
+  firstNumber:['First machine no.','पहली मशीन का नंबर','पहिला यंत्र क्रमांक'],
+  quantity:['Number of machines','मशीनों की संख्या','यंत्रांची संख्या'],
+  conflict:['That name or machine number is already in use.','यह नाम या मशीन नंबर पहले से मौजूद है।','हे नाव किंवा यंत्र क्रमांक आधीच वापरला आहे.'],
+  emptyFloor:['Add machines in Factory to see your floor here.','मशीन देखने के लिए कारखाने में मशीन जोड़ें।','येथे यंत्रे पाहण्यासाठी कारखान्यात यंत्रे जोडा.'],
+  editMotor:['Edit machine','मशीन बदलें','यंत्र संपादित करा'],
+  edit:['Edit','बदलें','बदला'],
+  quality:['Quality code','क्वालिटी कोड','गुणवत्ता कोड'],
+  direction:['Direction','दिशा','दिशा'],
+  state:['Status','स्थिति','स्थिती'],
+  active:['Running','चालू','चालू'],
+  idle:['Idle','बंद','बंद'],
+  repair:['Maintenance','मरम्मत','दुरुस्ती'],
+  saveMachine:['Save machine','मशीन सहेजें','यंत्र जतन करा'],
+  cancel:['Cancel','रद्द करें','रद्द करा'],
+  both:['Copy A to B','A से B में कॉपी करें','A वरून B मध्ये कॉपी करा'],
+  configError:['Enter a quality code and positive TPM together for each configured motor.','हर चालू मोटर के लिए क्वालिटी कोड और धनात्मक TPM भरें।','प्रत्येक चालू मोटरसाठी गुणवत्ता कोड व शून्यापेक्षा जास्त TPM भरा.'],
+  startFloor:['Set up your factory','अपना कारखाना सेट करें','कारखाना तयार करा'],
+  ownData:['Your factory','आपका कारखाना','तुमचा कारखाना'],
+  saved:['Saved','सहेजा गया','जतन केले'],
+  stale:['The machine changed. Open it again.','मशीन बदली गई है। फिर से खोलें।','यंत्रात बदल झाला आहे. पुन्हा उघडा.'],
+  light:['Light','हल्का','फिकट'],
+  dark:['Dark','गहरा','गडद'],
+  localStore:['Saved on this device · Offline preview','इस डिवाइस पर सहेजा गया · ऑफ़लाइन परीक्षण','या उपकरणावर जतन केले · ऑफलाइन चाचणी'],
+  factoryIntro:['Name your units, then add machines in batches.','यूनिट का नाम दें और एक साथ कई मशीन जोड़ें।','युनिटला नाव द्या आणि एकाच वेळी अनेक यंत्रे जोडा.'],
+  unitHint:['Unit codes stay fixed when names change.','नाम बदलने पर यूनिट कोड वही रहता है।','नाव बदलले तरी युनिट कोड तोच राहतो.'],
+
   setup:['Create owner account','मालिक का खाता बनाएँ','मालकाचे खाते तयार करा'],
   login:['Sign in','लॉग इन करें','लॉग इन करा'],
   logout:['Sign out','लॉग आउट','लॉग आउट'],
@@ -250,8 +332,185 @@ async function passwordProof(password, salt) {
   return btoa(String.fromCharCode(...new Uint8Array(bits)));
 }
 
+// Existing preview accounts use U01 and U02. Keep their unit codes stable.
+function initialFactory() {
+  return {
+    units:[{code:'U01', name:''},{code:'U02', name:''}],
+    companies:[],
+    machines:[]
+  };
+}
+const machineId = m => m.unit+'-M'+String(m.number).padStart(2,'0');
+const validInt = n => Number.isSafeInteger(n) && n>0;
+const newMotor = () => ({state:'idle',quality:'',tpm:'',direction:'S'});
+const factoryActions=['addUnit','renameUnit','addCompany','addMachines','saveMachine'];
+
+function changeFactory(factory,input,record) {
+  const {units,companies,machines}=factory;
+  const unit=units.find(u=>u.code===input.unit);
+  const name=String(input.name??'').trim().replace(/\s+/g,' ');
+  const sameName=value=>value.toLowerCase()===name.toLowerCase();
+  if(['addUnit','renameUnit','addCompany'].includes(input.action) && (!name || name.length>80))
+    return {result:'invalid'};
+  switch(input.action){
+    case 'addCompany':
+      if(companies.some(sameName)) return {result:'conflict'};
+      companies.push(name);
+      return record(input.action,name);
+    case 'addUnit':
+    case 'renameUnit': {
+      if(input.action==='renameUnit' && !unit) return {result:'invalid'};
+      if(units.some(u=>sameName(u.name) && (input.action==='addUnit'||u!==unit)))
+        return {result:'conflict'};
+      if(input.action==='addUnit'){
+        const code='U'+String(units.length+1).padStart(2,'0');
+        units.push({code,name});
+        return record(input.action,code+' · '+name);
+      }
+      const before=unit.name;
+      unit.name=name;
+      return record(input.action,unit.code+' · '+before+' → '+name);
+    }
+    case 'addMachines': {
+      const start=Number(input.start);
+      const count=Number(input.count);
+      const spindles=Number(input.spindles);
+      if(!unit || ![start,count,spindles].every(validInt) ||
+        !Number.isSafeInteger(start+count) || count>500) return {result:'invalid'};
+      if(machines.some(m=>m.unit===unit.code && m.number>=start && m.number<start+count))
+        return {result:'conflict'};
+      const batch=Array.from({length:count},(_,offset)=>({
+        unit:unit.code,number:start+offset,spindles,revision:1,A:newMotor(),B:newMotor()
+      }));
+      machines.push(...batch);
+      return record(input.action,machineId(batch[0])+' → '+machineId(batch[count-1])+' · '+spindles);
+    }
+    case 'saveMachine': {
+      const machine=machines.find(m=>machineId(m)===input.target);
+      if(!machine || machine.revision!==Number(input.revision)) return {result:'stale'};
+      const next={...machine,spindles:Number(input.spindles),revision:machine.revision+1};
+      if(!validInt(next.spindles)) return {result:'invalid'};
+      for(const side of ['A','B']){
+        const state=input[side+'state'];
+        const quality=String(input[side+'quality']??'').trim().toUpperCase();
+        const tpm=input[side+'tpm'] ? Number(input[side+'tpm']) : '';
+        const direction=input[side+'direction'];
+        if(!['idle','active','repair'].includes(state)|| !['S','Z'].includes(direction))
+          return {result:'invalid'};
+        if((quality || tpm!=='' || state==='active') &&
+          (!/^[A-Z0-9_-]{1,20}$/.test(quality) || !Number.isFinite(tpm) || tpm<=0))
+          return {result:'configError'};
+        next[side]={state,quality,tpm,direction};
+      }
+      const describe=m=>[m.spindles,...['A','B'].map(side=>{
+        const motor=m[side];
+        return [side,motor.state,motor.quality,motor.tpm,motor.direction].join(' ');
+      })].join(' · ');
+      const before=describe(machine);
+      Object.assign(machine,next);
+      return record(input.action,input.target+' · '+before+' → '+describe(next));
+    }
+  }
+}
+
+let floorUnit='all';
+let editId='';
+const unitTitle=u=>u.code+(u.name?' · '+escapeText(u.name):'');
+function unitOptions(factory,selected) {
+  return factory.units.map(u=>`<option value="${u.code}" ${selected===u.code?'selected':''}>${unitTitle(u)}</option>`).join('');
+}
+function numeric(name,key,value,max=''){
+  return field(key,name,'number',`min="1" step="1" value="${value}" ${max?'max="'+max+'"':''}`);
+}
+function factoryPage(factory){
+  const names=factory.units.map(u=>`<form class="inline" data-action="renameUnit">
+    <input type="hidden" name="unit" value="${u.code}">
+    <label>${u.code}<input name="name" maxlength="80" required value="${escapeText(u.name)}" placeholder="${t('unitName')}"></label>
+    <button>${t('renameUnit')}</button></form>`).join('');
+  const addName=(action,key)=>`<form class="inline" data-action="${action}">
+    ${field(key,'name','text','maxlength="80"')}<button class="primary">${t(action)}</button></form>`;
+  return `<div class="row heading"><div><h1>${t('factory')}</h1><p>${t('factoryIntro')}</p></div>${button('floor')}</div>
+    <div class="setupGrid"><section><h2>${t('totalUnits')}</h2><p>${t('unitHint')}</p>${names}
+      ${addName('addUnit','unitName')}</section>
+    <section><h2>${t('addMachines')}</h2>
+      <form data-action="addMachines">
+        <label>${t('unit')}<select id="batchUnit" name="unit">${unitOptions(factory,floorUnit)}</select></label>
+        <div class="cols">${numeric('start','firstNumber',1)}${numeric('count','quantity',1,500)}</div>
+        ${numeric('spindles','each',400)}
+        <button class="primary">${t('addMachines')}</button>
+      </form></section>
+    <section><h2>${t('companies')}</h2>
+      ${factory.companies.map(name=>line(name,'')).join('')}
+      ${addName('addCompany','companyName')}</section></div>`;
+}
+function motorEditor(side,motor){
+  const options=(key,values)=>values.map(v=>`<option value="${v}" ${motor[key]===v?'selected':''}>${t(v)}</option>`).join('');
+  return `<fieldset><legend>${t('motor')} ${side}</legend>
+    <label>${t('state')}<select name="${side}state">${options('state',['idle','active','repair'])}</select></label>
+    <label>${t('quality')}<input name="${side}quality" maxlength="20" placeholder="Q01" value="${escapeText(motor.quality)}"></label>
+    <div class="cols"><label>TPM<input type="number" min="0.01" step="any" name="${side}tpm" value="${motor.tpm}"></label>
+    <label>${t('direction')}<select name="${side}direction">${options('direction',['S','Z'])}</select></label></div>
+  </fieldset>`;
+}
+function machineEditor(machine){
+  const id=machineId(machine);
+  return `<section class="editor"><div class="row"><h2>${t('editMotor')} · ${id}</h2>${button('cancel')}</div>
+    <form data-action="saveMachine">
+      <input type="hidden" name="target" value="${id}"><input type="hidden" name="revision" value="${machine.revision}">
+      ${numeric('spindles','spindles',machine.spindles)}
+      <div class="motorForms">${motorEditor('A',machine.A)}${motorEditor('B',machine.B)}</div>
+      ${button('both')}<button class="primary">${t('saveMachine')}</button>
+    </form></section>`;
+}
+function machineCard(machine){
+  const row=side=>{
+    const motor=machine[side];
+    const spec=motor.quality?escapeText(motor.quality)+' · '+motor.tpm+' '+motor.direction:'—';
+    return `<div class="motorRow"><b>${side}</b><span>${spec}</span><small class="${motor.state}">${t(motor.state)}</small></div>`;
+  };
+  return `<article><div class="row"><h2>${machineId(machine)}</h2>${button('edit',machineId(machine))}</div>
+    <p>${machine.spindles} ${t('spindles')}</p>${row('A')}${row('B')}</article>`;
+}
+function floorPage(factory){
+  const active=factory.machines.filter(m=>floorUnit==='all'||m.unit===floorUnit)
+    .sort((a,b)=>a.unit.localeCompare(b.unit,undefined,{numeric:true})||a.number-b.number);
+  const motors=active.flatMap(m=>[m.A,m.B]);
+  const counts=[['machines',active.length],['spindles',active.reduce((sum,m)=>sum+m.spindles,0)],
+    ['motorRun',motors.filter(m=>m.state==='active').length+' / '+motors.length],
+    ['repair',motors.filter(m=>m.state==='repair').length]];
+  return `<div class="row heading"><h1>${t('floor')}</h1>
+    <select id="floorUnit" aria-label="${t('unit')}"><option value="all">${t('all')}</option>
+    ${unitOptions(factory,floorUnit)}</select></div>
+    <div class="metrics">${counts.map(([key,value])=>`<article><p>${t(key)}</p><strong>${value}</strong></article>`).join('')}</div>
+    <div class="row heading"><h2>${t('motors')}</h2>${button('factory')}</div>
+    <div class="floorGrid">${active.length?active.map(machineCard).join(''):'<p>'+t('emptyFloor')+'</p>'}</div>`;
+}
+function mountFactory(page,factory) {
+  if(screen==='factory'){
+    page.innerHTML=factoryPage(factory);
+    const select=el('batchUnit');
+    select.onchange=()=>{
+      const next=factory.machines.reduce((max,m)=>m.unit===select.value?Math.max(max,m.number):max,0)+1;
+      select.form.elements.start.value=next;
+    };
+    select.onchange();
+    return;
+  }
+  const machine=factory.machines.find(m=>machineId(m)===editId);
+  if(machine){
+    page.innerHTML=machineEditor(machine);
+    return;
+  }
+  page.innerHTML=floorPage(factory);
+  el('floorUnit').onchange=event=>{
+    floorUnit=event.target.value;
+    mountFactory(page,factory);
+  };
+}
+
 async function localRequest(input) {
   const db = JSON.parse(previewStore.getItem(storageKey)) || {users:[],devices:[],logs:[]};
+  db.factory ??= initialFactory();
   const {action,target,role,unit,password,label} = input;
   const login = input.login?.trim().toLowerCase();
   const account = db.users.find(u=>u.login===login);
@@ -269,7 +528,7 @@ async function localRequest(input) {
   if(action==='add' || action==='setup') {
     const owner = action==='setup';
     if(owner ? db.users.length : user?.role!=='owner') return {result:'denied'};
-    if(!owner && (!['worker','helper'].includes(role) || !['U01','U02'].includes(unit))) return {result:'invalid'};
+    if(!owner && (!['worker','helper'].includes(role) || !db.factory.units.some(u=>u.code===unit))) return {result:'invalid'};
     if(account) return {result:'duplicate'};
     const salt = previewId();
     const proof = await passwordProof(password,salt);
@@ -302,7 +561,7 @@ async function localRequest(input) {
   me.device=device.id;
   if(action==='view') {
     if(user.role!=='owner') return {me};
-    return {me,units:['U01','U02'],users:db.users.map(({login,unit,role,enabled})=>({login,unit,role,enabled})),
+    return {me,factory:db.factory,units:db.factory.units.map(u=>u.code),users:db.users.map(({login,unit,role,enabled})=>({login,unit,role,enabled})),
       devices:db.devices,logs:db.logs};
   }
   if(action==='logout') {
@@ -314,6 +573,7 @@ async function localRequest(input) {
     return record('language',input.language);
   }
   if(user.role!=='owner') return {result:'denied'};
+  if(factoryActions.includes(action)) return changeFactory(db.factory,input,record);
   if(action==='disable'||action==='enable') {
     const staff=db.users.find(u=>u.login===target && u.role!=='owner');
     if(!staff) return {result:'invalid'};
@@ -349,13 +609,24 @@ let timer;
 const root=el('content');
 const banner=el('message');
 function say(key) {
+  banner.classList.toggle('good',key==='saved');
   banner.textContent=key ? t(key) : '';
 }
+function applyAppearance() {
+  const dark=previewStore.getItem('yarnos.theme')==='night';
+  document.body.classList.toggle('night',dark);
+  el('appearance').textContent=t(dark?'light':'dark');
+}
+el('appearance').onclick=()=>{
+  previewStore.setItem('yarnos.theme',document.body.classList.contains('night')?'day':'night');
+  applyAppearance();
+};
 function setLanguage(value) {
   language=value;
   document.documentElement.lang=value;
   el('language').value=value;
-  el('mode').textContent=t(standalone ? (persistentStore ? 'local' : 'temporary') : 'server');
+  applyAppearance();
+  el('mode').textContent=t(standalone ? (persistentStore ? 'localStore' : 'temporary') : 'server');
 }
 function button(key,target='') {
   return `<button type="button" data-action="${key}" data-target="${escapeText(target)}">${t(key)}</button>`;
@@ -374,6 +645,8 @@ function loginForm(message='') {
   signedIn=false;
   sessionId=null;
   unitFilter='all';
+  floorUnit='all';
+  editId='';
   screen='overview';
   const action=setup?'setup':'login';
   root.innerHTML=`<section class="auth"><h1>${t(action)}</h1><form data-action="${action}">
@@ -390,7 +663,7 @@ function line(title,summary,control='') {
 function people(data) {
   const rows=data.users.map(u=>line(u.login,[t(u.role),u.unit].filter(Boolean).join(' · '),
     u.role==='owner'?'':button(u.enabled?'disable':'enable',u.login))).join('');
-  const options=data.units.map(code=>'<option>'+escapeText(code)+'</option>').join('');
+  const options=data.factory ? unitOptions(data.factory,'') : data.units.map(code=>'<option>'+escapeText(code)+'</option>').join('');
   return `<div class="pair"><section><h2>${t('people')}</h2>${rows}</section>
     <section><h2>${t('add')}</h2>${options?`<form data-action="add">${credentials(true)}
     <label>${t('role')}<select name="role"><option value="helper">${t('helper')}</option>
@@ -403,21 +676,26 @@ function draw(data) {
   signedIn=true;
   setLanguage(me.language);
   const owner=me.role==='owner';
-  const nav=owner?['overview','people','devices','activity'].map(key=>
-    `<button data-action="${key}" aria-pressed="${screen===key}">${t(key)}</button>`).join(''):'';
+  const setupTabs=data.factory ? ['floor','factory'] : [];
+  if(screen==='home') screen=data.factory?.machines.length ? 'floor' : 'overview';
+  const nav=owner?['overview',...setupTabs,'people','devices','activity'].map(key=>
+    `<button data-action="${key}" aria-pressed="${screen===key}">${key==='overview'&&data.factory?t('sample'):t(key)}</button>`).join(''):'';
   root.innerHTML=`<div class="session"><b>${escapeText(me.login)} · ${t(me.role)}</b>${button('logout')}</div>
     <nav>${nav}</nav><div id="page"></div>`;
   const page=el('page');
+  root.querySelector('nav [aria-pressed="true"]')?.scrollIntoView?.({block:'nearest',inline:'nearest'});
   if(!owner) {
     page.innerHTML=`<section><h1>${t('access')} · ${escapeText(me.unit)}</h1><p>${t('future')}</p></section>`;
     return;
   }
   if(screen==='overview') {
-    page.innerHTML=dashboard();
+    page.innerHTML=(data.factory ? '<div class="row heading"><b>'+t('ownData')+'</b>'+
+      '<button class="primary" data-action="factory">'+t('startFloor')+'</button></div>' : '')+dashboard();
     el('unit').value=unitFilter;
     el('unit').onchange=()=>{unitFilter=el('unit').value;render()};
     render();
-  } else if(screen==='people') page.innerHTML=people(data);
+  } else if(data.factory && ['factory','floor'].includes(screen)) mountFactory(page,data.factory);
+  else if(screen==='people') page.innerHTML=people(data);
   else if(screen==='devices') {
     page.innerHTML='<section><h2>'+t('devices')+'</h2>'+data.devices.map(d=>
       line(d.label+' · '+d.login,t(d.state)+' · '+d.id.slice(0,8),
@@ -445,7 +723,10 @@ async function run(action,fields={}) {
   say('');
   try {
     if(action==='retry') return await start();
-    if(['overview','people','devices','activity'].includes(action)) screen=action;
+    if(['overview','floor','factory','people','devices','activity','edit','cancel'].includes(action)) {
+      editId=action==='edit' ? fields.target : '';
+      screen=['edit','cancel'].includes(action) ? 'floor' : action;
+    }
     else {
       if(fields.label) {
         fields.label=fields.label.trim();
@@ -455,13 +736,21 @@ async function run(action,fields={}) {
       const response=await request(action,fields);
       if(response.result==='expired') return loginForm('expired');
       if(response.result!==action) return say(response.result);
+      if(action==='addMachines'||action==='saveMachine'){
+        if(action==='addMachines') floorUnit=fields.unit;
+        editId='';
+        screen='floor';
+      }
       if(action==='logout') return loginForm();
       if(action==='setup'||action==='login') {
         setup=false;
+        screen='home';
         timer=setTimeout(()=>run('logout'),29*60*1000);
       }
     }
     await refresh();
+    if(factoryActions.includes(action)) say('saved');
+    if(['edit','cancel','saveMachine','addMachines'].includes(action)) el('page').scrollIntoView({block:'start'});
   } catch {
     sessionId=null;
     signedIn=false;
@@ -476,16 +765,29 @@ root.addEventListener('submit',event=>{
 });
 root.addEventListener('click',event=>{
   const control=event.target.closest('button[data-action]');
-  if(control) run(control.dataset.action,{target:control.dataset.target});
+  if(!control) return;
+  if(control.dataset.action==='both'){
+    const fields=control.form.elements;
+    for(const key of ['state','quality','tpm','direction']) fields['B'+key].value=fields['A'+key].value;
+    return;
+  }
+  run(control.dataset.action,{target:control.dataset.target});
 });
 el('language').onchange=()=>{
   setLanguage(el('language').value);
   previewStore.setItem('yarnos.lang',language);
-  if(signedIn) run('language');
-  else run('retry');
+  if(!signedIn) return run('retry');
+  // Preserve unsaved motor values when switching the language in the editor.
+  const editor=root.querySelector('form[data-action="saveMachine"]');
+  const draft=editor ? new FormData(editor) : null;
+  run('language').then(()=>{
+    const updated=root.querySelector('form[data-action="saveMachine"]');
+    if(!draft || !updated) return;
+    for(const [name,value] of draft) updated.elements.namedItem(name).value=value;
+  });
 };
 window.addEventListener('storage',event=>{
-  if(signedIn && event.key===storageKey && !busy) run(screen);
+  if(signedIn && event.key===storageKey && !busy && !editId) run(screen);
 });
 run('retry');
 

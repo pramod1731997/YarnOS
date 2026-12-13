@@ -1,6 +1,16 @@
-# YarnOS · Phase 1.2.2
+# YarnOS · Phase 1.3.2
 
-Business dashboard with account and device management. English, हिन्दी and मराठी are available on the sign-in screen and after login. Production and machine figures are examples. Packing, payroll, cross-device offline sync and backups are later milestones.
+Business dashboard with account and device management. English, हिन्दी and मराठी are available on the sign-in screen and after login. The Sample data tab contains fictional production. Machine floor totals come from your saved configuration. Packing, payroll, cross-device offline sync and backups are later milestones.
+
+## Factory setup in the offline preview
+
+1. Sign in as owner, select Factory and name U01 and U02. Add other units and purchasing companies as needed. Unit codes remain stable.
+2. Select a unit, starting number, count and spindles per machine. A batch containing a duplicate number is rejected together. Each new machine starts with two idle motors.
+3. Select Edit on a machine. Set individual statuses, confidential quality codes, TPM and direction. Copy A to B when both settings match. Save the machine. A running motor requires a code and positive TPM.
+4. Machine floor displays saved spindle and motor counts by unit. These are manually entered states. Choose Sample data to view the fictional production chart. Accounts can be assigned to newly created units.
+5. Use the same HTML path and browser profile to retain previously saved preview accounts. Temporary preview mode loses its data on reload.
+
+Factory editing is currently device-local for the standalone web preview and Android asset. The shared PostgreSQL API covers accounts only. The theme button switches light and dark styles.
 
 ## Run inside VS Code
 

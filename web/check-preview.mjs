@@ -25,6 +25,22 @@ try {
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
     await page.screenshot({ path: 'Business-' + width + '.png', fullPage:true });
+    await click('factory');
+    const batch = page.locator('form[data-action=addMachines]');
+    await batch.locator('[name=count]').fill('6');
+    await batch.locator('button').click();
+    await page.getByText('U01-M06', {exact:true}).waitFor();
+    await page.locator('button[data-action=edit]').first().click();
+    await page.selectOption('[name=Astate]', 'active');
+    await page.fill('[name=Aquality]', 'Q01');
+    await page.fill('[name=Atpm]', '800');
+    await click('both');
+    await page.fill('[name=Bquality]', 'Q02');
+    await page.selectOption('[name=Bdirection]', 'Z');
+    await page.locator('form[data-action=saveMachine] button.primary').click();
+    await page.getByText('Q02 · 800 Z').waitFor();
+    await page.getByText('Q01 · 800 S').waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await click('people');
     await enter('helper');
     await page.waitForSelector('button[data-action=disable]');
