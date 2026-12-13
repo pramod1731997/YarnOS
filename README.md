@@ -2,6 +2,12 @@
 
 Business dashboard with account and device management. English, हिन्दी and मराठी are available on the sign-in screen and after login. Production and machine figures are examples. Packing, payroll, cross-device offline sync and backups are later milestones.
 
+## Run inside VS Code
+
+Open the project folder. In Explorer, right-click **web/public/YarnOS.html** and select **Open in Integrated Browser**. This standalone page includes the interface, sample dashboard and local account demo. Use the same file path and browser storage for subsequent sign-ins. If the page says Temporary preview, accounts last only for this tab.
+
+On Windows you can also press **F5** and choose **YarnOS · Offline preview**. This opens a separate Edge profile for this project. Choose one method consistently as each browser has its own test accounts. For testing only. Shared account data requires the server setup below.
+
 ## Windows 11 local workspace
 
 Use a normal Windows PowerShell terminal, Git for Windows, .NET SDK 10 and Docker Desktop running Linux containers with Compose v2. The first start needs internet to clone this private repo and restore packages and the PostgreSQL image. The included web interface is served directly by ASP.NET. The separate React design host and Android build tools are optional.
