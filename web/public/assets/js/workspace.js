@@ -1,0 +1,158 @@
+// Form controls and report tables. Dynamic user values are escaped here.
+const E=escapeText;
+const choose=(name,key,items,selected='',optional=false)=>'<label>'+t(key)+'<select name="'+name+'" '+(optional?'':'required')+'>'+
+ (optional||!items.length?'<option value="">—</option>':'')+items.map(i=>{
+  const [v,label]=Array.isArray(i)?i:[i,i];
+  return '<option value="'+E(v)+'" '+(String(v)===String(selected)?'selected':'')+'>'+E(label)+'</option>'
+ }).join('')+'</select></label>';
+function box(name,key,type='text',value='',optional=false,attrs=''){
+ return '<label>'+t(key)+'<input name="'+name+'" type="'+type+'" '+(optional?'':'required')+' value="'+E(value)+'" '+attrs+'></label>'
+}
+const num=(name,key,value='',step='0.001',opt=false)=>box(name,key,'number',value,opt,'min="0" step="'+step+'"');
+const when=(name='date',key='date',v=staffToday())=>box(name,key,'date',v,false,'max="'+staffToday()+'"');
+const hid=(k,v)=>'<input type="hidden" name="'+k+'" value="'+E(v)+'">';
+const moneyBox=(name='value',key='value',value='')=>num(name,key,value,'0.01');
+const detail=(title,content,open=false)=>'<details '+(open?'open':'')+'><summary>'+t(title)+'</summary>'+content+'</details>';
+const formFor=(kind,body,open=false,dayField=true)=>detail(kind,'<form class="entry" data-action="'+kind+'">'+hid('op',previewId())+(dayField?when():'')+body+'<button class="primary">'+t(kind)+'</button></form>',open);
+const summaryCards=pairs=>'<div class="metrics">'+pairs.map(([k,v])=>'<article><p>'+t(k)+'</p><strong>'+E(v)+'</strong></article>').join('')+'</div>';
+const panel=(key,content)=>'<section class="panel"><h2>'+t(key)+'</h2>'+content+'</section>';
+const quickButton=(key,id)=>'<button type="button" data-tool="'+key+'" data-id="'+E(id)+'">'+t(key)+'</button>';
+const jump=k=>'<button type="button" data-action="'+k+'">'+t(k)+'</button>';
+function grid(headers,rows,tool='',ids=[]){
+ if(!rows.length)return '<p class="empty">'+t('noRows')+'</p>';
+ return '<div class="tablewrap"><table><thead><tr>'+headers.map(k=>'<th>'+t(k)+'</th>').join('')+(tool?'<th></th>':'')+'</tr></thead><tbody>'+rows.map((r,i)=>'<tr>'+r.map(v=>'<td>'+E(v??'—')+'</td>').join('')+(tool?'<td>'+quickButton(tool,ids[i])+'</td>':'')+'</tr>').join('')+'</tbody></table></div>';
+}
+function listEvents(f,kinds){
+ const arr=ledger(f).filter(r=>kinds.includes(r.kind)).reverse();
+ return panel('registered',grid(['date','ref','ledger','unit','name','kg','value','note','username'],arr.map(r=>[r.date,r.id,t(r.kind),r.unit,[r.serial,r.q,r.vendor,r.bill,r.mid,r.warp,r.worker,r.name,r.company,r.ref].filter(Boolean).join(' · '),r.g!=null?kg(r.g):'',r.value!=null?cash(r.value):'',r.note,r.actor])));
+}
+function receiptTable(recent){
+ const ordered=recent.slice().reverse();
+ return grid(['serial','weight'],ordered.map(c=>[c.serial,kg(c.g)]),'labelPrint',ordered.map(c=>c.serial));
+}
+function billList(f,kind){
+ return rowsOf(f,kind).filter(e=>dueFor(f,e)>0).map(e=>[e.id,[e.id,e.vendor||e.name||e.unit,e.bill||e.month||e.end,cash(dueFor(f,e))].join(' · ')]);
+}
+function dueGrid(f,kind){
+ return panel('balance',grid(['ref','name','due','value','balance'],rowsOf(f,kind).slice().reverse().map(e=>[e.id,[e.vendor||e.name||e.unit,e.bill||e.month||e.end].join(' · '),e.due,cash(e.value),cash(dueFor(f,e))])));
+}
+let lastStation='',dateFilter=null;
+function mountMill(page,data){
+ const f=data.factory,owner=data.me.role==='owner';
+ if(!owner||screen==='packing')return packingPage(page,owner?entryView(f,data.me):data.entry,owner,f);
+ const today=staffToday(),month=today.slice(0,7),a=ledger(f),b=books(f),packs=livePacks(f),d=staffData(f);
+ const by=k=>rowsOf(f,k),opts=arr=>arr.map(p=>[p.id,p.id+' · '+p.name]);
+ const U=choose('unit','unit',f.units.map(u=>[u.code,u.code+' '+u.name]));
+ const M=choose('mid','machines',f.machines.map(machineId)),S=choose('side','motor',['A','B','AB']);
+ const Q=choose('q','quality',by('grade').map(q=>[q.q,q.q+' · '+q.name])),C=choose('company','companyName',f.companies);
+ const W=choose('worker','worker',opts(d.people)),G=num('kg','kg'),V=moneyBox(),N=box('note','note','text','',true),R=box('note','note');
+ const name=box('name','name'),serial=box('serial','scan','text','',false,'autocomplete="off"'),warp=box('warp','warp'),mon=box('month','month','month',month);
+ const F=formFor,ref=items=>choose('ref','ref',items);
+ const pay=(action,k)=>F(action,ref(billList(f,k))+V+N);
+ const log=(...k)=>listEvents(f,k);
+ const pair=(left,right)=>'<div class="workpair"><div>'+left+'</div><div>'+right+'</div></div>';
+ const stockGrid=panel('inventory',grid(['unit','quality','raw','wip','finished'],[...b.stock.values()].map(s=>[s.unit,s.q,kg(s.raw),kg(s.wip),kg(s.finished)])));
+ let out='';
+ switch(screen){
+ case 'catalog':
+  out=pair(F('grade',box('q','quality','text','',false,'maxlength="12" pattern="[A-Za-z0-9_]+"')+name+num('tube','tube')+num('low','low',0),true,false)+
+   panel('grade',grid(['quality','name','tube','low'],by('grade').map(r=>[r.q,r.name,kg(r.tube),kg(r.low)]))),
+   F('rate',Q+num('tpm','TPM','','0.01')+choose('direction','direction',['S','Z'])+moneyBox('rate','rate'),true)+
+   panel('rate',grid(['date','twist','rate'],by('rate').slice().reverse().map(r=>[r.date,r.spec,cash(r.rate)]))));break;
+ case 'purchases':
+  out=pair(F('buy',U+C+choose('ref','supplierName',by('vendor').map(v=>[v.id,v.name]))+box('bill','bill')+Q+G+moneyBox('value','totalValue')+box('due','due','date',today)+N,true),
+   F('vendor',name+N,!by('vendor').length,false)+pay('payVendor','buy')+F('opening',U+C+Q+G+V+N)+panel('supplierName',grid(['supplierName','value','balance'],by('vendor').map(v=>{
+    const bills=by('buy').filter(r=>r.vendor===v.name);return [v.name,cash(total(bills,r=>r.value)),cash(total(bills,r=>dueFor(f,r)))]
+   }))))+dueGrid(f,'buy')+log('buy','payVendor','opening');break;
+ case 'inventory':{
+   const transit=[...b.transit.values()].filter(v=>v.left);
+   out=stockGrid+pair(F('issue',U+Q+G+N,true)+F('adjust',U+Q+choose('bucket','inventory',[['raw',t('raw')],['wip',t('wip')]])+G+R),
+    F('move',U+choose('to','to',f.units.map(u=>u.code))+Q+G+N)+F('receive',ref(transit.map(r=>[r.id,r.id+' → '+r.to+' '+r.q+' · '+kg(r.left)]))+G+N)+
+    F('allocate',serial+C+R)+F('sale',serial+C+name+num('kg','kg','','0.001',true)+V+N))+
+    panel('inTransit',grid(['ref','unit','to','quality','kg'],transit.map(r=>[r.id,r.unit,r.to,r.q,kg(r.left)])))+
+    panel('finished',grid(['serial','date','quality','companyName','weight','balance'],[...b.packed.values()].reverse().map(c=>[c.serial,c.date,c.spec,ownerOf(f,c),kg(c.g),kg(c.left)]),'labelPrint',[...b.packed.keys()].reverse()))+log('issue','adjust','move','receive','allocate','sale','voidPack');break
+ }
+ case 'warping':
+  out=pair(F('ship',serial+box('warp','warp','text',previewStore.getItem('yarnos.warp')||'')+choose('company','companyName',f.companies,previewStore.getItem('yarnos.consuming'))+num('kg','kg','','0.001',true)+N,true)+F('returnKg',ref([...b.lots.values()].filter(l=>l.left).map(l=>[l.id,l.serial+' · '+l.warp+' · '+kg(l.left)]))+G+N),
+   F('consume',warp+Q+G+N)+F('countWarp',mon+warp+Q+G+N,true))+
+   panel('balance',grid(['warp','quality','weight','month','difference'],[...b.warps.values()].map(w=>[w.machine,w.q,kg(w.grams),w.checked,w.variance==null?'':kg(w.variance)])))+panel('ship',grid(['date','serial','warp','companyName','cones','gross','weight'],by('ship').slice().reverse().map(r=>[r.date,r.serial,r.warp,r.company,r.cones,r.gross==null?'—':kg(r.gross),kg(r.g)])))+
+   panel('warpBook',grid(['date','warp','quality','previous','weight','difference','usage'],by('countWarp').map(r=>{
+     const prev=by('countWarp').findLast(e=>e.id<r.id&&e.warp===r.warp&&e.q===r.q);
+     const observed=total(by('consume').filter(e=>e.warp===r.warp&&e.q===r.q&&e.id<r.id&&(!prev||e.id>prev.id)),e=>e.g);
+     return [r.date,r.warp,r.q,kg(r.previous),kg(r.g),kg(r.variance),kg(observed-r.variance)]
+   })))+log('ship','returnKg','consume','countWarp');break;
+ case 'payroll':{
+   const end=+today.slice(-2)>=15?month+'-15':plusDays(month+'-01',-1);
+   const slips=by('payrun').slice().reverse();
+   out='<p class="guide">'+t('historyHold')+'</p>'+pair(F('payrun',W+choose('mode','payroll',[['regular',t('period')],['final',t('final')]])+when('start','fromDate',cycle(end).start)+when('end','toDate',end)+moneyBox('recovery','recovery',0)+hid('confirmed','')+'<div class="wide" id="quote"></div>',true,false),
+    F('absence',W+N)+F('advance',W+V+N)+pay('payBalance','payrun')+
+    F('settleBatch',choose('worker','worker',opts(d.people.filter(p=>p.status==='staffLeft')))+M+S+choose('spec','twist',[...new Set(by('rate').map(r=>r.spec))])+G+R)+
+    F('closeBatch',W+ref(batches(f).filter(r=>!r.closed).map(r=>[r.id,r.worker+' · '+r.date+' · '+kg(r.g)+' kg '+(r.spec||'')]))+R))+
+    panel('payslip',grid(['ref','name','toDate','due','wages','recovery','paidNet','balance'],slips.map(r=>[r.id,r.name,r.end,r.due,cash(r.earned),cash(r.recovery),cash(r.value),cash(dueFor(f,r))]),'print',slips.map(r=>r.id)))+
+    panel('batch',grid(['worker','date','twist','kg','covered','difference'],batches(f).map(r=>[r.worker,r.date,r.spec||t('staffChange'),kg(r.g),kg(r.used),kg(r.used-r.g)+(r.closed?' ✓':'')])))+
+    panel('advance',grid(['worker','balance'],d.people.map(p=>[p.name,cash(advanceLeft(f,p.id))])))+log('absence','advance','payBalance','settleBatch','closeBatch');break
+ }
+ case 'costs':{
+   const mats=new Map();for(const m of by('materials')){const k=m.unit+' · '+m.name;mats.set(k,(mats.get(k)||0)+m.qty)}
+   out=pair(F('electric',U+mon+num('kwh','kWh','','0.01')+V+num('share','share','','0.01')+box('due','due','date',today)+N,true)+pay('payBill','electric'),
+    F('expense',U+V+R,true)+F('materials',U+name+choose('flow','ledger',[['in',t('incoming')],['out',t('outgoing')]])+num('qty','qty','',1)+moneyBox('value','value',0)+N))+
+    dueGrid(f,'electric')+panel('materials',grid(['name','qty'],[...mats]))+log('expense','electric','payBill','materials');break
+ }
+ case 'service':{
+   const active=by('repairJob').filter(j=>!by('finishJob').some(r=>r.ref===j.id));
+   out=pair(F('repairJob',M+S+R+moneyBox('value','value',0)+box('next','next','date','',true),true),
+    F('finishJob',ref(active.map(j=>[j.id,j.mid+' · '+j.side+' · '+j.note]))+num('minutes','minutes','',1)+moneyBox('value','value',0)+R,true))+
+    panel('repairJob',grid(['machines','motor','date','note','next'],active.map(r=>[r.mid,r.side,r.date,r.note,r.next])))+log('repairJob','finishJob');break
+ }
+ case 'alerts':out=notices(f,data);break;
+ case 'reports':out=reportsPage(f);break;
+ case 'backup':out=backupPanel(data);break;
+ }
+ page.innerHTML=out;
+ if(screen==='payroll')bindQuote(f);
+ if(screen==='warping'){
+  const ship=page.querySelector('form[data-action="ship"]');
+  const scan=ship.elements.namedItem('serial'),info=document.createElement('p');info.className='wide';
+  scan.parentElement.after(info);
+  scan.oninput=()=>{const c=b.packed.get(scan.value.trim().toUpperCase());
+   info.textContent=c?[c.spec,c.cones+' '+t('cones'),t('gross')+' '+kg(c.gross),t('balance')+' '+kg(c.left)+' kg'].join(' · '):t('badScan')};
+  scan.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ship.elements.namedItem('warp').focus()}};
+ }
+ if(screen==='reports')bindReports(f);
+ if(screen==='backup')bindBackup(data);
+}
+function slipHTML(q){
+ return '<div class="slip"><h2>YarnOS · '+t('payslip')+' '+E(q.id||'')+'</h2><h3>'+E(q.name)+' · '+q.worker+'</h3><p>'+q.start+' — '+q.end+' · '+t('due')+' '+q.due+'</p>'+
+ grid(['unit','staffFixed','staffEngineer','staffKg','cut','wages'],q.lines.map(l=>[l.unit,cash(l.fixed),cash(l.engineer),cash(l.piece),cash(l.absenceCost),cash(l.earned)]))+
+ grid(['twist','kg','rate','wages'],q.details.map(l=>[l.spec,kg(l.g),cash(l.rate),cash(l.wage)]))+
+ '<p>'+t('covered')+' '+kg(total(q.lines,r=>r.covered))+' · '+t('final')+' '+kg(total(q.lines,r=>r.approved))+' kg</p>'+
+ '<p>'+t('advance')+' '+cash(q.available)+' · '+t('recovery')+' '+cash(q.recovery)+'</p><h2>'+t('paidNet')+' '+cash(q.value)+'</h2><p>'+t('remainingAdvance')+' '+cash(q.available-q.recovery)+'</p>'+
+ (q.final?'<p>'+t('priorDue')+' '+cash(q.priorDue)+'</p><h2>'+t('totalDue')+' '+cash(q.value+q.priorDue)+'</h2>':'')+'</div>'
+}
+function bindQuote(f){
+ const form=el('quote').closest('form'),get=k=>form.elements.namedItem(k);
+ function suggest(){
+   const p=staffData(f).people.find(p=>p.id===get('worker').value);
+   if(p&&get('mode').value==='final'){
+     const previous=rowsOf(f,'payrun').filter(r=>r.worker===p.id).sort((a,b)=>a.end.localeCompare(b.end)).at(-1);
+     get('start').value=previous?plusDays(previous.end,1):p.joined;get('end').value=p.date;
+   }
+   update();
+ }
+ get('mode').onchange=suggest;get('worker').onchange=suggest;
+ function update(){
+  const p=staffData(f).people.find(p=>p.id===get('worker').value),isFinal=get('mode').value==='final';
+  get('start').readOnly=!isFinal;
+  try{
+    insist(p,'payRange');
+    const end=day(get('end').value);
+    if(!isFinal)get('start').value=[cycle(end).start,p.joined].sort().at(-1);
+    const q=payQuote(f,p,get('start').value,end,isFinal);
+    q.recovery=rupees(get('recovery').value||0,0);
+    insist(q.recovery<=Math.min(q.available,q.earned),'overpaid');
+    q.value=q.earned-q.recovery;get('confirmed').value=q.value;el('quote').innerHTML=slipHTML(q);
+    form.querySelector('button').disabled=false;
+  }catch(err){el('quote').textContent=t(err.rule||'invalid');form.querySelector('button').disabled=true}
+ }
+ form.oninput=update;update();
+}

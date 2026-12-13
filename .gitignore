@@ -9,3 +9,9 @@ build/
 local.properties
 *.keystore
 *.jks
+*.sqlite*
+*.pem
+*.yos
+*.key
+setup.txt
+YarnOS-data/

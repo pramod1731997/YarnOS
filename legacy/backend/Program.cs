@@ -1,3 +1,4 @@
+using Microsoft.Extensions.FileProviders;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -18,6 +19,11 @@ builder.Services.AddRateLimiter(options =>
 });
 var app = builder.Build();
 app.UseHttpsRedirection();
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(Path.Combine(AppContext.BaseDirectory, "assets")),
+    RequestPath = "/assets"
+});
 app.UseRateLimiter();
 app.MapHealthChecks("/health");
 app.MapGet("/", () => Results.File(Path.Combine(AppContext.BaseDirectory, "YarnOS.html"), "text/html; charset=utf-8"));

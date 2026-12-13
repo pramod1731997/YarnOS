@@ -1,0 +1,154 @@
+// All operational labels use the current UI language.
+for(const line of `priorDue|Older unpaid slips|पुरानी बकाया पर्चियाँ|मागील थकीत वेतन
+totalDue|Total outstanding at posting|कुल देय रकम|नोंदणीवेळची एकूण बाकी
+remainingAdvance|Unrecovered advance|बाकी अग्रिम|बाकी उचल
+previous|Before count kg|पहले किलो|मोजणीपूर्वी किलो
+usage|Estimated use kg|अनुमानित उपयोग किलो|अंदाजित वापर किलो
+warpBook|Warping register|वार्पिंग रजिस्टर|वार्पिंग नोंदवही
+entryNote|Owner test workspace. Use a shared server for staff.|मालिक परीक्षण। स्टाफ के लिए सर्वर चलाएँ।|मालक चाचणी. कर्मचाऱ्यांसाठी सर्व्हर वापरा.
+historyHold|Clear unsynced cartons and check balances before posting.|पहले सिंक और शेष जाँचें।|आधी समक्रमण व शिल्लक तपासा.
+untagged|Please check the batch before saving.|सहेजने से पहले बैच जाँचें।|जतन करण्याआधी बॅच तपासा.
+noCache|Offline sign-in unavailable. Check storage.|ऑफ़लाइन लॉगिन नहीं। संग्रह जाँचें।|ऑफलाइन प्रवेश उपलब्ध नाही. जागा तपासा.
+archive|Export rejected entry and remove from queue|अस्वीकृत एंट्री डाउनलोड कर कतार से हटाएँ|नाकारलेली नोंद डाउनलोड करून रांगेतून काढा
+correction|Download first and give this to the owner for manual correction. Remove this rejected entry from the queue?|पहले डाउनलोड करके मालिक को दें। कतार से हटाएँ?|आधी डाउनलोड करून मालकाला द्या. रांगेतून काढायचे?
+backupHint|Choose a backup password of at least 12 characters. Keep it separately.|कम से कम 12 अक्षरों का बैकअप पासवर्ड अलग रखें।|किमान १२ अक्षरांचा बॅकअप संकेतशब्द वेगळा ठेवा.
+pickQuality|Registered codes|पंजीकृत कोड|नोंदवलेले कोड
+inService|In service from|चालू होने की तारीख|सुरुवात दिनांक
+accountHelp|Use a company device for entries. Check unsynced cartons before signing out.|कंपनी के डिवाइस का उपयोग करें। साइन आउट से पहले सिंक जाँचें।|कंपनीचे उपकरण वापरा. बाहेर पडण्यापूर्वी समक्रमण तपासा.
+cartonCount|Cartons|कार्टन|कार्टन
+stationHint|Choose the matching batch for pre-weighed cones. Leave covered kg blank for the whole carton.|पहले तोले कोन का बैच चुनें। पूरे कार्टन के लिए वजन खाली छोड़ें।|आधी मोजलेल्या कोनची बॅच निवडा. पूर्ण कार्टनसाठी वजन रिकामे ठेवा.
+centre|Yarn flow|धागे का प्रवाह|सूत प्रवाह
+atWarp|At warping|वार्पिंग पर|वार्पिंगवर
+catalog|Yarn & rates|धागा और दरें|सूत व दर
+purchases|Purchases|खरीद|खरेदी
+inventory|Inventory|स्टॉक|साठा
+packing|Weighing desk|वजन डेस्क|वजन कक्ष
+warping|Warping|वार्पिंग|वार्पिंग
+payroll|Payroll|वेतन|वेतन
+costs|Unit costs|यूनिट लागत|युनिट खर्च
+service|Maintenance|रखरखाव|देखभाल
+reports|Reports|रिपोर्ट|अहवाल
+alerts|Alerts|सूचनाएँ|सूचना
+backup|Backup|बैकअप|बॅकअप
+grade|Add quality|गुणवत्ता जोड़ें|गुणवत्ता जोडा
+rate|Set ₹ per kg|प्रति किलो दर तय करें|प्रति किलो दर ठरवा
+vendor|Add supplier|आपूर्तिकर्ता जोड़ें|पुरवठादार जोडा
+buy|Enter invoice|बिल दर्ज करें|बिल नोंदवा
+payVendor|Pay supplier|आपूर्तिकर्ता भुगतान|पुरवठादाराला पैसे द्या
+move|Send raw yarn|कच्चा धागा भेजें|कच्चे सूत पाठवा
+receive|Receive transfer|ट्रांसफर प्राप्त करें|हस्तांतरण स्वीकारा
+issue|Issue to TFO|TFO को दें|TFO ला द्या
+pack|Save carton|कार्टन सहेजें|कार्टन जतन करा
+resetSeries|Confirm monthly reset|मासिक रीसेट की पुष्टि करें|मासिक रीसेट मंजूर करा
+allocate|Assign finished company|कंपनी तय करें|कंपनी नेमा
+ship|Dispatch to warping|वार्पिंग को भेजें|वार्पिंगला पाठवा
+returnKg|Return to unit|यूनिट में वापसी|युनिटला परत
+consume|Record usage|खपत दर्ज करें|वापर नोंदवा
+countWarp|Physical count|वास्तविक शेष|प्रत्यक्ष शिल्लक
+absence|Record absence|अनुपस्थिति|गैरहजेरी
+advance|Salary advance|वेतन अग्रिम|वेतन उचल
+settleBatch|Approve exit batch|अंतिम बैच मंजूर करें|अंतिम बॅच मंजूर करा
+closeBatch|Close weighed batch|बैच बंद करें|बॅच बंद करा
+payrun|Post payslip|वेतन पर्ची बनाएँ|वेतनपत्रक नोंदवा
+payBalance|Record salary payment|वेतन भुगतान|वेतन द्या
+expense|Other expense|अन्य खर्च|इतर खर्च
+electric|Electricity bill|बिजली बिल|वीज बिल
+repairJob|Open repair|मरम्मत शुरू|दुरुस्ती सुरू
+finishJob|Complete repair|मरम्मत पूरी|दुरुस्ती पूर्ण
+payBill|Pay electricity bill|बिजली भुगतान|वीज बिल भरा
+adjust|Record wastage|बर्बादी दर्ज करें|घट नोंदवा
+materials|Packing supplies|पैकिंग सामान|पॅकिंग साहित्य
+sale|External sale|बिक्री|विक्री
+voidPack|Void unused carton|कार्टन रद्द करें|कार्टन रद्द करा
+labelPrint|Print label|लेबल प्रिंट|लेबल छापा
+opening|Opening raw stock|शुरुआती स्टॉक|सुरुवातीचा साठा
+finishYear|Lock financial year|वित्त वर्ष बंद करें|आर्थिक वर्ष बंद करा
+reopenYear|Reopen financial year|वर्ष फिर खोलें|वर्ष पुन्हा उघडा
+date|Date|तारीख|दिनांक
+name|Name|नाम|नाव
+tube|One empty tube · kg|खाली ट्यूब किलो|रिकामी नळी किलो
+low|Low stock · kg|न्यूनतम स्टॉक किलो|किमान साठा किलो
+companyName|Company|कंपनी|कंपनी
+supplierName|Supplier|आपूर्तिकर्ता|पुरवठादार
+bill|Invoice / lot reference|बिल / लॉट|बिल / लॉट
+due|Due date|देय तारीख|देय दिनांक
+value|Amount ₹|रकम ₹|रक्कम ₹
+totalValue|Total landed amount ₹|कुल लागत ₹|एकूण किंमत ₹
+note|Reference / note|संदर्भ / टिप्पणी|संदर्भ / नोंद
+to|Destination unit|प्राप्त यूनिट|गंतव्य युनिट
+ref|Reference|संदर्भ|संदर्भ
+qty|Quantity|मात्रा|प्रमाण
+wip|On TFO / waiting|TFO पर / प्रतीक्षा|TFO वर / प्रतीक्षा
+finished|Packed stock|पैक स्टॉक|पॅक साठा
+inTransit|In transit|रास्ते में|मार्गात
+balance|Balance|शेष|शिल्लक
+incoming|Received|प्राप्त|जमा
+outgoing|Used|इस्तेमाल|वापर
+station|Machine · motor · colour|मशीन · मोटर · रंग|यंत्र · मोटर · रंग
+gross|Gross kg|सकल किलो|एकूण किलो
+tare|Empty carton kg|खाली कार्टन किलो|रिकामा बॉक्स किलो
+batch|Previously weighed batch|पहले तोला बैच|आधी मोजलेली बॅच
+normal|Regular packing|सामान्य पैकिंग|नियमित पॅकिंग
+covered|Already covered kg|पहले भुगतान किलो|आधी दिलेले किलो
+warp|Warping machine|वार्पिंग मशीन|वार्पिंग यंत्र
+month|Count / bill month|महीना|महिना
+next|Next service|अगली सर्विस|पुढील सेवा
+minutes|Downtime · minutes|बंद मिनट|बंद वेळ मिनिटे
+share|TFO share %|TFO हिस्सा %|TFO वाटा %
+power|Power|बिजली|वीज
+repairs|Repairs|मरम्मत|दुरुस्ती
+other|Other|अन्य|इतर
+wages|Earned pay|अर्जित वेतन|मिळकत
+perCost|Processing ₹/kg|प्रक्रिया ₹/किलो|प्रक्रिया ₹/किलो
+fullCost|With raw yarn ₹/kg|धागे सहित ₹/किलो|सूतासह ₹/किलो
+fy|FY starting year|वित्त वर्ष आरंभ|आर्थिक वर्ष सुरुवात
+fromDate|From|से|पासून
+toDate|Through|तक|पर्यंत
+difference|Difference|अंतर|फरक
+allocated|Assigned kg|आवंटित किलो|नेमलेले किलो
+freeKg|Unassigned kg|असाइन नहीं किलो|न नेमलेले किलो
+download|Export CSV|CSV निकालें|CSV डाउनलोड
+print|Print|प्रिंट|छापा
+final|Final clearance|अंतिम भुगतान|अंतिम हिशेब
+period|Regular half month|पखवाड़ा|पंधरवडा
+recovery|Recover advance ₹|अग्रिम कटौती ₹|उचल कपात ₹
+paidNet|Net payable|देय वेतन|निव्वळ देय
+payslip|Payslip|वेतन पर्ची|वेतनपत्रक
+cut|Absence deduction|अनुपस्थिति कटौती|गैरहजेरी कपात
+registered|Register|रजिस्टर|नोंदवही
+pendingSync|Unsynced cartons|सिंक बाकी|समक्रमण बाकी
+sendNow|Sync now|अभी सिंक करें|आता पाठवा
+queued|Saved on this device. Sync before printing.|इस डिवाइस पर सहेजा। प्रिंट से पहले सिंक करें।|या उपकरणावर जतन केले. छापण्याआधी समक्रमण करा.
+noRows|No entries yet|अभी कोई रिकॉर्ड नहीं|अद्याप नोंदी नाहीत
+needGrade|Register the quality first.|पहले गुणवत्ता जोड़ें।|आधी गुणवत्ता जोडा.
+shortStock|Insufficient balance. Check stock and TFO issues.|शेष कम है। स्टॉक और TFO जाँचें।|शिल्लक कमी आहे. साठा आणि TFO तपासा.
+badScan|Check the barcode and carton balance.|बारकोड और शेष जाँचें।|बारकोड आणि शिल्लक तपासा.
+checkMotor|Check active motor, quality, worker and assignment date.|मोटर, गुणवत्ता, कर्मचारी और तारीख जाँचें।|मोटर, गुणवत्ता, कामगार आणि दिनांक तपासा.
+needRate|Set a rate for this quality, TPM and direction first.|पहले गुणवत्ता, TPM और दिशा की दर तय करें।|आधी गुणवत्ता, TPM आणि दिशा यांचा दर ठरवा.
+badNet|Net weight must be positive.|शुद्ध वजन शून्य से अधिक हो।|निव्वळ वजन शून्यापेक्षा जास्त हवे.
+tooMuch|Covered weight exceeds the open batch or carton.|बैच या कार्टन से अधिक वजन।|बॅच किंवा कार्टनपेक्षा अधिक वजन.
+overpaid|Amount exceeds outstanding balance.|रकम शेष से ज्यादा है।|रक्कम शिल्लकीपेक्षा जास्त आहे.
+paidLock|This payroll is already posted.|वेतन तय हो चुका है।|वेतन नोंदले आहे.
+payRange|Check joining, departure and unpaid dates. End on the 15th or month-end for regular pay.|तारीख जाँचें। 15 या माह का अंतिम दिन चुनें।|तारखा तपासा. १५ किंवा महिन्याचा शेवट निवडा.
+stockOrder|Post stock movements in date order.|स्टॉक तारीख क्रम में दर्ज करें।|साठा दिनांक क्रमाने नोंदवा.
+yearLock|Check the year lock and reason.|वर्ष लॉक और कारण जाँचें।|वर्ष बंद व कारण तपासा.
+confirmPost|Confirm this entry?|पुष्टि करें?|नोंद मंजूर करा?
+estimate|Provisional until wages and costs are posted|वेतन और खर्च दर्ज होने तक अनुमान|वेतन व खर्च नोंदेपर्यंत अंदाज
+optional|Optional|वैकल्पिक|ऐच्छिक
+startGuide|Set up units and companies → yarn and rates → active motors → workforce assignments → purchase → issue to TFO → pack.|यूनिट और कंपनी → धागा और दर → मोटर → कर्मचारी → खरीद → TFO → पैकिंग।|युनिट आणि कंपनी → सूत व दर → मोटर → कामगार → खरेदी → TFO → पॅकिंग.
+refreshData|Refresh|ताज़ा करें|रीफ्रेश
+scan|Scan or type serial|स्कैन या सीरियल डालें|स्कॅन किंवा क्रमांक लिहा
+series|Numbering month|क्रमांक माह|क्रमांक महिना
+lastCopy|Last server backup|अंतिम बैकअप|शेवटचा बॅकअप
+backupNow|Back up now|बैकअप लें|बॅकअप घ्या
+restoreFile|Restore from file|फाइल से बहाल करें|फाइलमधून पुनर्संचयित करा
+filter|Apply dates|तारीख लागू करें|दिनांक लागू करा
+rawIn|Purchase kg|खरीद किलो|खरेदी किलो
+lastWeek|Last seven days · kg|पिछले सात दिन किलो|मागील सात दिवस किलो
+quick|Quick entry|त्वरित एंट्री|जलद नोंद
+viewAll|Show all|सभी देखें|सर्व दाखवा
+menu|More tools|अन्य विकल्प|इतर पर्याय
+ledger|Movements|लेनदेन|व्यवहार`.split('\n')){
+ const [key,...values]=line.split('|');words[key]=values;
+}
+const millScreens=['centre','catalog','purchases','inventory','packing','warping','payroll','costs','service','reports','alerts','backup'];

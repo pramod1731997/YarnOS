@@ -38,7 +38,7 @@ jobs:
           name: business-access-preview
           path: |
             web/*.png
-            web/public/YarnOS.html
+            web/public/
   android:
     runs-on: ubuntu-latest
     steps:

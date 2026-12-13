@@ -2,11 +2,19 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "YarnOS · Offline preview",
+      "name": "YarnOS · Single device",
       "type": "msedge",
       "request": "launch",
       "file": "${workspaceFolder}/web/public/YarnOS.html",
       "userDataDir": "${env:LOCALAPPDATA}/YarnOS/EdgePreview"
+    },
+    {
+      "name": "YarnOS · Shared server",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/server/start.mjs",
+      "args": ["--open"],
+      "console": "integratedTerminal"
     }
   ]
 }

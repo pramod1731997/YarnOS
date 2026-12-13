@@ -1,0 +1,21 @@
+YarnOS 3.0   |   Windows quick start
+
+Existing VS Code setup
+Open the YarnOS folder containing README.md and press F5.
+Choose YarnOS - Single device to use the earlier browser profile.
+Keep the same project path. Use Backup before making changes.
+
+Shared PC database
+Install Node.js 24, then double-click Start-YarnOS.cmd.
+The first-owner setup key appears in the terminal window.
+Open http://127.0.0.1:8787 if your browser does not launch.
+Moving existing data? Import it BEFORE creating the server owner.
+
+Begin in Factory > Yarn & rates > Machine floor > Workforce.
+Then use Purchases > Inventory > Issue to TFO > Weighing desk.
+
+README.md          Walkthrough and project structure
+docs/FACTORY.md    Multi-device access, backups and recovery
+docs/RULES.md      Payroll, labels, stock and acceptance trial
+
+Use test records until you have checked a full trial with your equipment.
