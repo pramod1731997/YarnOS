@@ -2,10 +2,10 @@
 let queuedMsg=false,lastReceipt=null,identity='',offlineView=null,sessionPassword='',syncing=false;
 const bytesTo64=b=>{let s='';for(let i=0;i<b.length;i+=16384)s+=String.fromCharCode(...b.subarray(i,i+16384));return btoa(s)};
 const from64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-async function vaultKey(password,salt){
+async function vaultKey(password,salt,extractable=false){
  const enc=new TextEncoder();
  const seed=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey']);
- return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},seed,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},seed,{name:'AES-GCM',length:256},extractable,['encrypt','decrypt']);
 }
 async function seal(text,password){
  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
@@ -22,40 +22,43 @@ function clientId(){
  if(!id){id=previewId();previewStore.setItem('yarnos.client',id)}
  return id;
 }
-const pendingKey=()=> 'yarnos.queue.'+identity.length+'.'+identity+'.';
-function pendingEntries(){
- if(!persistentStore||!identity)return [];
- return Object.keys(persistentStore).filter(k=>k.startsWith(pendingKey())).map(k=>JSON.parse(persistentStore.getItem(k))).sort((a,b)=>a.ts-b.ts);
-}
 function showQueue(){
  const box=el('syncStatus');if(!box||standalone)return;
  const list=pendingEntries();
  box.innerHTML=panel('pendingSync','<div class="row"><b>'+list.length+'</b>'+quickButton('sendNow','')+'</div>'+
    list.map(v=>line(v.input.date+' · '+v.input.station.split('|')[0]+' · '+v.input.gross+' kg',v.input.op.slice(-8)+' · '+t(v.error||'queued'),quickButton('pendingSlip',v.input.op)+(v.error?quickButton('archive',v.input.op):''))).join(''));
 }
-async function syncPending(){
- if(syncing||standalone||!identity||!signedIn)return;
- const list=pendingEntries(),prefix=pendingKey();if(!list.length)return;
+async function syncPending(manual=false){
+ if(syncing||standalone||!persistentStore||navigator.onLine===false)return;
  syncing=true;
  try{
-  for(const item of list){
-    if(item.input.as!==identity)break;
-    const result=await sendRequest(item.input,'/access/sync');
-    if(prefix!==pendingKey())break;
-    if(result.result==='expired'){say('expired');break}
-    if(result.result!=='pack'){
-      persistentStore.setItem(pendingKey()+item.input.op,JSON.stringify({...item,error:result.result}));say(result.result);continue;
-    }
-    persistentStore.removeItem(prefix+item.input.op);
-    if(result.receipt&&currentView?.entry){
-      const recent=currentView.entry.recent;
-      if(!recent.some(c=>c.serial===result.receipt.serial))recent.push(result.receipt);
-      if(recent.length>10)recent.shift();
-      const slot=el('receipts');if(slot)slot.innerHTML=receiptTable(recent);
-    }
-  }
-  showQueue();
- }catch{say('queued')}finally{syncing=false}
+   const list=(await queued('getAll')).sort((a,b)=>a.ts-b.ts);
+   for(const r of list){
+     const local=r.as===identity&&memoryQueue.get(r.id);
+     if(r.error&&!(manual===true&&local))continue;
+     if(!local&&!r.wrapped)continue;
+     const input=local?local.input:{action:'pack',as:r.as,id:r.id,client:clientId(),language,wrapped:r.wrapped,payload:r.payload};
+     const result=await sendRequest(input,'/access/sync');
+     if(result.result==='limited')break;
+     if(result.result==='expired'||result.result==='unlockRequired'){
+       if(r.as===identity&&signedIn)say(result.result);
+       continue;
+     }
+     if(result.result!=='pack'){
+       await queued('put',{...r,error:result.result});
+       if(local&&identity===r.as){local.error=result.result;say(result.result)}
+       continue;
+     }
+     await removeQueued(r.id);
+     if(r.as===identity&&result.receipt&&currentView?.entry){
+       const recent=currentView.entry.recent;
+       if(!recent.some(c=>c.serial===result.receipt.serial))recent.push(result.receipt);
+       if(recent.length>10)recent.shift();
+       const slot=el('receipts');if(slot)slot.innerHTML=receiptTable(recent);
+     }
+   }
+   showQueue();
+ }catch{if(signedIn&&pendingEntries().length)say('queued')}finally{syncing=false}
 }
 async function sharedRequest(input){
  const kind=input.action;
@@ -64,7 +67,7 @@ async function sharedRequest(input){
  }
  input.as=identity;input.client=clientId();
  const cacheKey='yarnos.entry.'+identity;
- if(kind==='logout'){offlineView=null;sessionPassword='';lastReceipt=null}
+ if(kind==='logout'){lockQueue();offlineView=null;sessionPassword='';lastReceipt=null}
  let result;
  try{
    if(navigator.onLine===false&&offlineView&&['pack','view','language'].includes(kind))throw new TypeError('offline');
@@ -78,7 +81,7 @@ async function sharedRequest(input){
      try{
        const cached=JSON.parse(await unseal(previewStore.getItem(cacheKey),sessionPassword));
        if(cached.me.login!==identity||Date.now()>cached.until||cached.me.role==='owner')throw Error();
-       offlineView=cached;return {result:'login'};
+       offlineView=cached;await unlockQueue(identity,sessionPassword,cached.publicKey);return {result:'login'};
      }catch{return {result:'denied'}}finally{sessionPassword=''}
    }
    if(kind==='view'&&offlineView&&offlineView.until>Date.now())return offlineView;
@@ -86,7 +89,7 @@ async function sharedRequest(input){
    if(kind==='pack'&&persistentStore&&offlineView?.entry&&offlineView.until>Date.now()){
      const station=offlineView.entry.pool.find(i=>i.key===input.station);
      if(!station||Number(input.gross)<=Number(input.tare)+Number(input.cones)*station.tube/1000)return {result:'badNet'};
-     persistentStore.setItem(pendingKey()+input.op,JSON.stringify({input,station,ts:Date.now()}));
+     await enqueue({input,station,ts:Date.now()});
      return {result:'pack',queued:true};
    }
    throw err;
@@ -98,7 +101,7 @@ async function sharedRequest(input){
    if(result.entry){
      offlineView={...result,until:Date.now()+86400000};
      if(sessionPassword&&persistentStore){
-       try{persistentStore.setItem(cacheKey,await seal(JSON.stringify(offlineView),sessionPassword))}catch{say('failed')}
+       try{await unlockQueue(identity,sessionPassword,result.publicKey);persistentStore.setItem(cacheKey,await seal(JSON.stringify(offlineView),sessionPassword))}catch{say('failed')}
      }
    }else offlineView=null;
    sessionPassword='';
@@ -132,18 +135,18 @@ async function performTool(tool,id){
  try{
    if(tool==='pendingSlip'){
      const item=pendingEntries().find(r=>r.input.op===id);
-     if(item)printBlock(pendingSlip(item),true);
+     if(item?.station)printBlock(pendingSlip(item),true);else say('checkMotor');
      return;
    }
    if(tool==='alertTest')return say((await request('alertTest')).result);
    if(tool==='backupNow'){const r=await request('backupNow');if(r.result==='backupNow')return run('backup');return say(r.result)}
-   if(tool==='sendNow'){await syncPending();if(!pendingEntries().length)await run('packing');return}
+   if(tool==='sendNow'){await syncPending(true);if(!pendingEntries().length)await run('packing');return}
    if(tool==='download'||tool==='archive'){
      if(!id)return exportReport();
      const item=pendingEntries().find(i=>i.input.op===id);
      if(item){
        saveBlob(JSON.stringify(item),'pending-'+id+'.json','application/json');
-       if(item.error&&tool==='archive'&&window.confirm(t('correction'))){persistentStore.removeItem(pendingKey()+id);showQueue()}
+       if(item.error&&tool==='archive'&&window.confirm(t('correction'))){await removeQueued(id);showQueue()}
      }return
    }
    if(tool==='print'){

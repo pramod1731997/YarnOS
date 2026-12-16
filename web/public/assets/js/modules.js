@@ -175,3 +175,5 @@ Object.assign(words,{
  alertSent:['Test alert sent','परीक्षण सूचना भेजी गई','चाचणी सूचना पाठवली'],
  alertFailed:['Check alert settings and connection','सूचना सेटिंग और कनेक्शन जाँचें','सूचना सेटिंग आणि जोडणी तपासा']
 });
+words.edition=['Production Hardened Edition','उत्पादन के लिए उन्नत संस्करण','उत्पादनासाठी सुधारित आवृत्ती'];
+words.unlockRequired=['Sign in again to sync','सिंक के लिए फिर लॉगिन करें','सिंकसाठी पुन्हा लॉगिन करा'];

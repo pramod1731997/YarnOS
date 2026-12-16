@@ -24,7 +24,7 @@ function credentials(isNew) {
     '<small>'+t('length')+'</small>';
 }
 function loginForm(message='') {
-  disconnectScale();closeUpdates();
+  lockQueue();disconnectScale();closeUpdates();
   clearTimeout(timer);offlineView=null;sessionPassword="";identity="";lastReceipt=null;currentView=null;lastStation='';el('paper').innerHTML='';if(el('viewer').open)el('viewer').close();el('printBody').innerHTML='';
   signedIn=false;
   sessionId=null;
@@ -33,7 +33,7 @@ function loginForm(message='') {
   editId='';
   screen='centre';
   const action=setup?'setup':'login';
-  root.innerHTML=`<div class="welcome"><div><div class="authart">${ill(0)}${ill(1)}${ill(2)}</div><h1>YarnOS</h1><p>Factory Edition · 3.0</p></div><section class="auth"><h1>${t(action)}</h1><form data-action="${action}">
+  root.innerHTML=`<div class="welcome"><div><div class="authart">${ill(0)}${ill(1)}${ill(2)}</div><h1>YarnOS</h1><p>${t('edition')} · 3.1</p></div><section class="auth"><h1>${t(action)}</h1><form data-action="${action}">
     ${credentials(setup)}
     ${field('device','label','text','maxlength="48"')}
     ${setup&&!standalone ? field('key','setup','password','autocomplete="off"'):''}

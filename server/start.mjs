@@ -1,3 +1,4 @@
+import {publicKey,openEnvelope} from './envelope.mjs';
 import {notify,inspectAlerts} from './alerts.mjs';
 import {subscribe,publish} from './events.mjs';
 import {spawn} from 'node:child_process';
@@ -30,7 +31,7 @@ const syncName=login=>'yos_sync_'+digest(login).slice(0,24);
 const cookie=req=>(req.headers.cookie||'').match(/(?:^|; *)yarnos=([a-f0-9]{64})/)?.[1];
 const deny=res=>json(res,{result:'denied'});
 async function api(req,res,x,ip){
- if(!x||!Object.hasOwn(x,'action')||Object.values(x).some(v=>typeof v!=='string'||v.length>400)||Object.keys(x).length>200)return deny(res);
+ if(!x||!Object.hasOwn(x,'action')||Object.entries(x).some(([k,v])=>typeof v!=='string'||v.length>(k==='payload'?24000:400))||Object.keys(x).length>200)return deny(res);
  if(!['en','hi','mr'].includes(x.language))return deny(res);
  const token=cookie(req);
  let session=sessions.get(token);
@@ -41,6 +42,10 @@ async function api(req,res,x,ip){
    const key=req.headers.cookie?.split(/; */).find(v=>v.startsWith(name))?.slice(name.length);
    const device=key&&authorizeSync(x.client,x.as,digest(key));
    if(!device)return json(res,{result:'expired'});
+   if(x.wrapped){
+     try{x=openEnvelope(x)}catch{return json(res,{result:'unlockRequired'})}
+     if(Object.values(x).some(v=>typeof v!=='string'||v.length>400)||Object.keys(x).length>200)return deny(res);
+   }
    session={id:device,login:x.as,expires:Date.now()+1000};
  }
  const id=session?.expires>Date.now()?session.id:null;
@@ -78,6 +83,7 @@ async function api(req,res,x,ip){
  }
  if(x.action==='logout'){sessions.delete(token);res.setHeader('Set-Cookie','yarnos=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict')}
  if(saved)publish(sessions,saved,x.action);
+ if(result.entry)result.publicKey=publicKey;
  if(result.me?.role==='owner')result.lastCopy=lastCopy();
  json(res,result);
 }
