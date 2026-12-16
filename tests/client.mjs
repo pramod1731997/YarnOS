@@ -1,0 +1,83 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import vm from 'node:vm';
+import {webcrypto} from 'node:crypto';
+const read=p=>readFileSync('web/public/'+p,'utf8');
+const html=read('YarnOS.html');
+const scripts=[...html.matchAll(/src="(assets\/js\/[^"]+)"/g)].map(m=>m[1]);
+const storage={getItem(k){return this[k]||null},setItem(k,v){this[k]=v},removeItem(k){delete this[k]}};
+const ctx=vm.createContext({assert,crypto:webcrypto,TextEncoder,TextDecoder,console,atob,btoa,window:{localStorage:storage},
+ location:{protocol:'file:'},navigator:{},document:{getElementById(){return {}},body:{}},AbortSignal});
+const run=s=>vm.runInContext(s,ctx);
+for(const file of scripts.filter(n=>!n.endsWith('/app.js')))run(read(file));
+test('service worker contains all local dependencies and never caches API requests',async()=>{
+ const handled=[],sw=vm.createContext({self:{addEventListener:(k,cb)=>handled[k]=cb},URL,location:{origin:'https://unit.test'}});
+ vm.runInContext(read('sw.js'),sw);
+ const files=JSON.parse(vm.runInContext('JSON.stringify(files)',sw));
+ assert.equal(files.length,new Set(files).size);
+ assert.match(vm.runInContext('cacheName',sw),/^yarnos-release-31-/);
+ for(const [,path] of html.matchAll(/(?:href|src)="([^"]+)"/g))assert(files.includes('/'+path),path);
+ for(const path of files.filter(v=>v!=='/'))assert(read(path.slice(1)).length);
+ for(const path of ['/api/events','/access','/access/sync'])handled.fetch({request:{method:'GET',url:'https://unit.test'+path},respondWith(){assert.fail('API cached')}});
+ assert(scripts.indexOf('assets/js/queue.js')<scripts.indexOf('assets/js/sync.js'));
+ assert.equal(scripts.at(-1),'assets/js/app.js');
+});
+test('translation keys have three languages and every literal UI lookup is registered',()=>{
+ const dictionary=JSON.parse(run('JSON.stringify(words)'));
+ const missing=new Set();
+ for(const script of scripts){
+   for(const [,key] of read(script).matchAll(/\b(?:t|say|jump|quickButton|panel|button|detail|formFor|F)\('([\w]+)'/g)){
+     if(!dictionary[key])missing.add(key);
+   }
+ }
+ for(const [key,values] of Object.entries(dictionary)){
+   if(values.length!==3||values.some(v=>!v?.trim())||values[1]===values[0]||values[2]===values[0])missing.add(key);
+ }
+ console.log('Translation keys',Object.keys(dictionary).length);
+ assert.deepEqual([...missing],[]);
+});
+test('positive scale readings require stability and valid units',()=>{
+ run(`const feed=stabilizer();
+ for(const line of ['US,GS,1 kg','-1 kg','0 kg','16.0022 kg','100mg','inf','15 kg 5 kg','1.5g','OL'])assert.equal(scaleGrams(line),null,line);
+ assert.equal(feed('ST,GS,+16.000 kg'),null);
+ assert.equal(feed('16000g'),null);assert.equal(feed('16 kg'),16000);
+ assert.equal(feed('US,GS,16 kg'),null);assert.equal(feed('16 kg'),null);`);
+});
+test('multilingual pending warning, net weight, no dispatch barcode, first and repeat labels',()=>{
+ run(`for(language of ['en','hi','mr']){
+   const input={gross:'16',tare:'0.7',cones:'15',op:'local-id'};
+   const slip=pendingSlip({input,station:{unit:'U01',mid:'M01',side:'A',workerName:'Rama',colour:'Red',spec:'Q01/800/S',tube:20},ts:0});
+   for(const value of ['15.000','local-id','Rama','Q01','U01','M01','Red',t('pendingWarning')])assert(slip.includes(value));
+   assert(!slip.includes('<svg'));
+   const c={spec:'Q01/800/S',date:'2026-01-01',serial:'C1',cones:15,gross:16000,g:15000};
+   assert(!sticker(c,0).includes(t('reprint')));
+   for(const n of [1,2])assert(sticker(c,n).includes('(R'+n+')'));
+ }`);
+});
+test('sealed offline upload works after UI lock and rejects tampering or another device',async()=>{
+ const dir=mkdtempSync(join(tmpdir(),'yos-envelope-'));
+ process.env.YARNOS_DATA=dir;
+ const {publicKey,openEnvelope}=await import('../server/envelope.mjs');
+ ctx.publicKey=publicKey;
+ try{
+   const item=await run(`(async()=>{
+     const disk=new Map();
+     queued=async(method,arg)=>{if(method==='getAll')return [...disk.values()];if(method==='put')disk.set(arg.id,arg);else disk.delete(arg)};
+     identity='helper';
+     await unlockQueue(identity,'sample-password',publicKey);
+     const input={as:identity,action:'pack',op:previewId(),client:clientId(),gross:'16.123',station:'private-test'};
+     await enqueue({input,ts:Date.now()});lockQueue();
+     assert.equal(pendingEntries().length,0);
+     await assert.rejects(unlockQueue(identity,'invalid',publicKey));
+     return {...disk.get(input.op),client:clientId()};
+   })()`);
+   assert(!JSON.stringify(item).includes('private-test'));
+   assert.equal(openEnvelope(item).gross,'16.123');
+   assert.throws(()=>openEnvelope({...item,client:'other'}));
+   assert.throws(()=>openEnvelope({...item,id:'forged'}));
+   assert.throws(()=>openEnvelope({...item,payload:'damaged'}));
+ }finally{(await import('../server/store.mjs')).close();rmSync(dir,{recursive:true,force:true})}
+});

@@ -38,12 +38,23 @@ const personAt=(p,d)=>p?.history.findLast(h=>h.date<=d);
 const gradeOf=(f,q)=>rowsOf(f,'grade').find(r=>r.q===q);
 const specOf=m=>[m.quality,m.tpm,m.direction].join('/');
 const rateAt=(f,spec,d)=>rowsOf(f,'rate').filter(r=>r.spec===spec&&r.date<=d).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
-const ownerOf=(f,c)=>ledger(f).findLast(r=>r.kind==='allocate'&&r.serial===c.serial)?.company||c.company||'';
+// The ledger is append-only. Index allocations once per view instead of scanning it for each carton.
+const allocationCache=new WeakMap();
+function ownerOf(f,c){
+ const entries=ledger(f);
+ let cache=allocationCache.get(entries);
+ if(!cache||cache.size!==entries.length){
+   const companies=new Map();
+   for(const e of entries)if(e.kind==='allocate')companies.set(e.serial,e.company);
+   cache={size:entries.length,companies};allocationCache.set(entries,cache);
+ }
+ return cache.companies.get(c.serial)||c.company||'';
+}
 function livePacks(f){
  const dead=new Set(rowsOf(f,'voidPack').map(r=>r.serial));
  return rowsOf(f,'pack').filter(c=>!dead.has(c.serial));
 }
-function books(f){
+function books(f,stockOnly=false){
  const heat=new Map(),stock=new Map(),transit=new Map(),packed=new Map(),warps=new Map(),lots=new Map();
  const slot=(u,q)=>{const k=u+'|'+q;if(!stock.has(k))stock.set(k,{unit:u,q,raw:0,wip:0,heat:0,finished:0,rawValue:0,wipValue:0});return stock.get(k)};
  const warp=(machine,q)=>{const k=machine+'|'+q;if(!warps.has(k))warps.set(k,{machine,q,grams:0});return warps.get(k)};
@@ -70,18 +81,19 @@ function books(f){
      if(e.heat){const h=heat.get(e.heat);h.left-=e.g;h.value-=e.value;s.heat-=e.g}
      else{s.wip-=e.g;s.wipValue-=e.value}
      s.finished+=e.g;
-     packed.set(e.serial,{...e,left:e.g});break;
+     if(!stockOnly)packed.set(e.serial,{...e,left:e.g});break;
     case 'voidPack':
      if(e.heat){const h=heat.get(e.heat);h.left+=e.g;h.value+=e.value;s.heat+=e.g}
      else{s.wip+=e.g;s.wipValue+=e.value}
      s.finished-=e.g;packed.delete(e.serial);break;
     case 'sale':case 'ship':
-     s.finished-=e.g;packed.get(e.serial).left-=e.g;
+     s.finished-=e.g;if(stockOnly)break;packed.get(e.serial).left-=e.g;
      if(e.kind==='ship'){lots.set(e.id,{...e,left:e.g});warp(e.warp,e.q).grams+=e.g}break;
     case 'returnKg':
-     s.finished+=e.g;packed.get(e.serial).left+=e.g;
+     s.finished+=e.g;if(stockOnly)break;packed.get(e.serial).left+=e.g;
      lots.get(e.ref).left-=e.g;warp(e.warp,e.q).grams-=e.g;break;
     case 'consume':case 'countWarp':{
+     if(stockOnly)break;
      const w=warp(e.warp,e.q);
      let taken=e.kind==='consume'?e.g:w.grams-e.g;
      w.grams-=taken;
@@ -129,7 +141,7 @@ function batches(f){
 function entryView(f,user){
  const pool=stations(f,user);
  const list=batches(f).filter(b=>!b.closed&&b.g>0&&(user.role==='owner'||(!b.final&&pool.some(s=>s.worker===b.worker))));
- const heat=[...books(f).heat.values()].filter(h=>h.left&&pool.some(s=>s.unit===h.unit&&s.spec.split('/')[0]===h.q)||h.left&&user.role==='owner')
+ const heat=[...books(f,true).heat.values()].filter(h=>h.left&&pool.some(s=>s.unit===h.unit&&s.spec.split('/')[0]===h.q)||h.left&&user.role==='owner')
   .map(({id,unit,q,left})=>({id,unit,q,left}));
  return {pool,heat,batches:list.map(({worker,id,date,final})=>({worker,id,date,final})),
    recent:livePacks(f).filter(r=>r.actor===user.login&&r.unit===user.unit).slice(-10).map(receipt)};
@@ -144,12 +156,12 @@ function postMill(db,x,user,record){
  const prior=a.find(e=>e.op===x.op);
  if(prior){
    insist(prior.kind===kind&&prior.actor===user.login,'conflict');
-   return {result:kind,id:prior.id,reprint:prior.reprint,receipt:kind==='pack'?receipt(prior):undefined};
+   return {result:kind,id:prior.id,replacement:prior.replacement,reprint:prior.reprint,receipt:kind==='pack'?receipt(prior):undefined};
  }
  const date=day(x.date||staffToday());insist(date<=staffToday(),'staffOrder');
  if(kind!=='reopenYear'&&kind!=='labelPrint')insist(!locked(f,date),'yearLock');
  const e={id:'E'+String(a.length+1).padStart(6,'0'),op:x.op,kind,date,at:new Date().toISOString(),actor:user.login};
- const b=books(f),person=staffData(f).people.find(p=>p.id===x.worker);
+ const b=books(f,kind==='pack'),person=staffData(f).people.find(p=>p.id===x.worker);
  const ref=k=>{const r=a.find(v=>v.id===x.ref&&v.kind===k);insist(r&&(k==='vendor'||r.date<=date));e.ref=r.id;return r};
  function unit(u=x.unit){insist(f.units.some(v=>v.code===u));e.unit=u}
  function quality(q=x.q){insist(gradeOf(f,q),'needGrade');e.q=q}

@@ -4,22 +4,43 @@ import {tmpdir} from 'node:os';
 import {mkdtempSync,readFileSync,readdirSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {once} from 'node:events';
-import {DatabaseSync} from 'node:sqlite';
+import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
 const root=mkdtempSync(join(tmpdir(),'yos-test-')),port=20000+Math.floor(Math.random()*20000),address=(process.env.TEST_TLS?'https':'http')+'://127.0.0.1:'+port;
-const env={...process.env,YARNOS_DATA:root,YARNOS_PORT:String(port),YARNOS_BACKUPS:join(root,'backups'),YARNOS_HOST:'127.0.0.1',YARNOS_CERT:process.env.TEST_CERT||'',YARNOS_KEY:process.env.TEST_KEY||''};
+const deliveries=[];
+const hook=createServer(async(req,res)=>{
+ const chunks=[];for await(const c of req)chunks.push(c);
+ deliveries.push(JSON.parse(Buffer.concat(chunks).toString()));res.end('ok');
+});
+hook.listen(0,'127.0.0.1');await once(hook,'listening');
+const env={...process.env,YARNOS_ALERT_WEBHOOK_URL:'http://127.0.0.1:'+hook.address().port,YARNOS_TELEGRAM_CHAT_ID:'',YARNOS_BACKUP_MIRROR_DIR:'',YARNOS_DATA:root,YARNOS_PORT:String(port),YARNOS_BACKUPS:join(root,'backups'),YARNOS_HOST:'127.0.0.1',YARNOS_CERT:process.env.TEST_CERT||'',YARNOS_KEY:process.env.TEST_KEY||''};
 const child=spawn(process.execPath,['server/start.mjs'],{env,stdio:['ignore','pipe','inherit']});
 let count=0;
 function client(as){
  let cookie='',client=randomUUID();
- return async(action,args={},expected=action)=>{
- const r=await fetch(address+'/access',{method:'POST',headers:{Origin:address,'Content-Type':'application/json','X-YarnOS':'1',Cookie:cookie},
+ const call=async(action,args={},expected=action,silent=false)=>{
+ const r=await fetch(address+'/access'+(silent?'/sync':''),{method:'POST',headers:{Origin:address,'Content-Type':'application/json','X-YarnOS':'1',Cookie:silent?cookie.split('; ').filter(s=>s.startsWith('yos_sync_')).join('; '):cookie},
  body:JSON.stringify({action,client,as,language:'en',op:randomUUID(),...args})});
- const c=r.headers.get('set-cookie');if(c)cookie=c.split(';')[0];
+ const c=r.headers.getSetCookie();if(c.length)cookie=c.map(s=>s.split(';')[0]).join('; ');
  const data=await r.json();count++;
- if(action!=='view')assert.equal(data.result,expected,action+' expected '+expected+' got '+data.result);
+ if(expected!=='view')assert.equal(data.result,expected,action+' expected '+expected+' got '+data.result);
  else assert(data.me,JSON.stringify(data));return data;
- }
+ };
+ call.events=async()=>{
+   const response=await fetch(address+'/api/events',{headers:{Cookie:cookie},signal:AbortSignal.timeout(15000)});
+   assert.equal(response.status,200);
+   const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
+   let buffer='';
+   return async kind=>{
+     if(!kind)return reader.cancel();
+     while(!buffer.includes('"'+kind+'"')){
+       const {done,value}=await reader.read();assert(!done);buffer+=value;
+     }
+     assert(!buffer.includes('password'));buffer='';
+   };
+ };
+ call.client=client;
+ return call;
 }
 try{
  await once(child.stdout,'data');
@@ -29,6 +50,9 @@ try{
  const sw=await(await fetch(address+'/sw.js')).text();
  for(const path of JSON.parse(sw.match(/const files=(.*);/)[1]))assert.equal((await fetch(address+path)).status,200,path);
  await own('setup',{...user,setup:'bad'},'denied');await own('setup',{...user,setup});
+ await own('alertTest',{},'alertSent');
+ assert.equal(deliveries[0].code,'test');
+ const observe=await own.events();
  await own('add',{login:'helper',password:pwd,role:'helper',unit:'U01'});
  await helper('login',{login:'helper',password:pwd,label:'Tablet'});
  await helper('addCompany',{name:'Bad'},'denied');
@@ -51,6 +75,7 @@ try{
  await own('payVendor',{date,ref:invoice.id,value:'5000'});
  await own('payVendor',{date,ref:invoice.id,value:'16000'},'overpaid');
  const m=await own('move',{date,unit,q,kg:'40',to:'U02'});
+ await observe('transfer_updated');
  await own('receive',{date,kg:'20',ref:m.id});
  await own('receive',{date,kg:'25',ref:m.id},'shortStock');
  await own('issue',{date,unit,q,kg:'160'});
@@ -68,13 +93,31 @@ try{
  const station=data.entry.pool[2].key;
  const entry={date:'2026-11-02',gross:'16',tare:'0.7',cones:'15',station,op:randomUUID(),batch:data.entry.batches[0].id,covered:'1.5'};
  const first=(await helper('pack',entry)).receipt;
+ await observe('carton_saved');await observe();
  assert.equal(first.g,15000);assert.equal((await helper('pack',entry)).receipt.serial,first.serial);
  await helper('pack',{...entry,op:randomUUID()},'tooMuch');
  await helper('pack',{...entry,op:randomUUID(),station:'bad'},'checkMotor');
  await helper('pack',{...entry,op:randomUUID(),batch:''},'checkMotor');
  const second=(await helper('pack',{...entry,op:randomUUID(),batch:'',covered:'',date:'2026-11-01',tare:'0.8'})).receipt;
  assert.equal(second.g,14900);assert(second.serial.endsWith('0002'));
- await helper('labelPrint',{serial:first.serial});
+ for(const n of [0,1,2])assert.equal((await helper('labelPrint',{serial:first.serial})).reprint,n);
+ await helper('view',{},'denied',true);
+ await helper('pack',{...entry,op:randomUUID(),station:'wrong'},'checkMotor',true);
+ const ht=await own('heatMove',{date:'2026-11-02',unit,q,kg:'20'});
+ await own('steamLoss',{date:'2026-11-02',ref:ht.id,kg:'0.5',note:'Steam'});
+ const steam={...entry,heat:ht.id,batch:'',covered:'',op:randomUUID()};
+ const tagged=await helper('pack',steam,'pack',true);
+ assert.equal(tagged.receipt.g,15000);
+ assert.equal((await helper('view')).entry.heat[0].left,4500);
+ await helper('pack',{...steam,op:randomUUID()},'shortStock',true);
+ await own('voidPack',{date:'2026-11-02',serial:tagged.receipt.serial,note:'Test'});
+ assert.equal((await helper('view')).entry.heat[0].left,19500);
+ await own('revoke',{target:data.me.device});
+ await helper('pack',steam,'expired',true);
+ await own('approve',{target:data.me.device});
+ await helper('pack',steam,'expired',true);
+ await helper('login',{login:'helper',password:pwd,label:'Tablet'});
+ await helper('pack',entry,'pack',true);
  const serial=first.serial,warp='Warp 01',day={date:'2026-11-03'};
  await own('allocate',{...day,serial,company,note:'Approved'});
  const shipped=await own('ship',{...day,serial,company:'Company B',warp});
@@ -97,13 +140,25 @@ try{
  await own('payBill',{unit,date:end,value:'5000',ref:bill.id});
  const job=await own('repairJob',{mid,side:'B',date:end,note:'Bearing',value:'50'});
  await own('finishJob',{ref:job.id,minutes:'42',note:'Fixed',date:end,value:'50'});
+ await own('voidSlip',{ref:slip.id,adjustment:'-0.01',note:'Below paid'},'overpaid');
+ await own('voidSlip',{ref:slip.id,adjustment:'1.25'},'invalid');
+ const correction=await own('voidSlip',{ref:slip.id,adjustment:'1.25',note:'Approved correction'});
+ await own('payBalance',{ref:slip.id,value:'0.01'},'overpaid');
+ await own('payBalance',{ref:correction.replacement,value:'1.26'},'overpaid');
+ await own('payBalance',{ref:correction.replacement,value:'1.25'});
  const ownerData=await own('view');
+ const audit=ownerData.logs.find(l=>l.action==='voidSlip');
+ assert.equal(audit.actor,'owner');assert.equal(audit.reason,'Approved correction');
+ assert.equal(audit.ref,slip.id);assert.equal(audit.replacement,correction.replacement);assert(Date.parse(audit.at));
+ assert(deliveries.some(d=>d.code==='low_raw'));assert(deliveries.some(d=>d.code==='queue_rejected'));
  const events=ownerData.factory.ledger;
  assert.equal(events.find(e=>e.id===piece.id).due,'2026-11-26');
  assert.equal(events.find(e=>e.end==='2026-10-31').due,'2026-11-11');
  assert.equal(events.findLast(e=>e.kind==='pack').wage,0);
  assert.equal(events.findLast(e=>e.kind==='closeBatch').variance,5000);
- assert.equal(events.filter(e=>e.kind==='pack').length,3);
+ assert.equal(events.filter(e=>e.kind==='pack').length,4);
+ assert.equal(events.find(e=>e.id===correction.replacement).value,460125);
+ assert.equal(events.find(e=>e.id===slip.id).value,460000);
  if(process.env.YARNOS_TEST_FIXTURE) (await import('node:fs')).writeFileSync(process.env.YARNOS_TEST_FIXTURE,JSON.stringify(ownerData));
  const bk=await own('backupNow');assert(bk.lastCopy);
  const file=readdirSync(env.YARNOS_BACKUPS).sort().at(-1);
@@ -114,4 +169,4 @@ try{
  assert.deepEqual(copy.factory,ownerData.factory);
  assert.deepEqual(copy.logs,ownerData.logs);
  console.log('PASS',count,'API calls, offline assets, pay cycles, inventory, idempotency, role isolation and encrypted recovery');
-}finally{child.kill();await once(child,'exit');rmSync(root,{recursive:true,force:true})}
+}finally{hook.close();child.kill();await once(child,'exit');rmSync(root,{recursive:true,force:true})}

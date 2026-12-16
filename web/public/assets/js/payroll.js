@@ -26,23 +26,26 @@ function payQuote(f,p,start,end,final=false){
  }
  const lines={},get=u=>lines[u]??={unit:u,fixed:0,piece:0,absent:0,absenceCost:0,engineer:0,g:0,covered:0,approved:0,earned:0};
  const absent=new Set(rowsOf(f,'absence').filter(r=>r.worker===p.id).map(r=>r.date));
- const group=new Map();
+ const group=new Map(),fees=new Map();
  for(let d=start;d<=end;d=plusDays(d,1)){
    insist(!locked(f,d),'yearLock');
    const h=personAt(p,d);insist(h,'payRange');
    const m=d.slice(0,7),len=Number(monthEnd(m).slice(8));
    if(h.pay==='staffFixed'){
-     const l=get(h.unit),k=[h.unit,m,h.amount,cycle(d).start].join('|');
-     const g=group.get(k)||{l,days:0,rate:Math.round(h.amount*100),divisor:+d.slice(8)<=15?15:len-15};
+     const l=get(h.unit),k=[h.unit,m,salaryPaise(h),cycle(d).start].join('|');
+     const g=group.get(k)||{l,days:0,rate:salaryPaise(h),divisor:+d.slice(8)<=15?15:len-15};
      g.days++;group.set(k,g);
      if(absent.has(d)){l.absent++;l.absenceCost+=Math.round(g.rate/30)}
    }else if(h.role==='staffEngineer'){
      for(const u of h.service){
        const n=f.machines.filter(a=>a.unit===u&&(!a.created||a.created<=d)).length;
-       get(u).engineer+=Math.round(h.amount*100)*n/len;
+       const k=u+'|'+m;
+       const fee=fees.get(k)||{unit:u,numerator:0,len};
+       fee.numerator+=salaryPaise(h)*n;fees.set(k,fee);
      }
    }
  }
+ for(const fee of fees.values())get(fee.unit).engineer+=portion(fee.numerator,1,fee.len);
  for(const g of group.values())g.l.fixed+=Math.round(g.rate*g.days/(2*g.divisor));
  const packs=livePacks(f).filter(r=>r.worker===p.id&&r.date>=start&&r.date<=end);
  const breakdown={};
@@ -102,12 +105,12 @@ function payEntry(f,e,x,p){
 function processing(f,unit,from,to){
  const local=ledger(f).filter(r=>{if(r.unit!==unit)return false;if(r.kind==='electric')return r.month>=from.slice(0,7)&&r.month<=to.slice(0,7);return r.date>=from&&r.date<=to});
  const prod=livePacks(f).filter(r=>r.unit===unit&&r.date>=from&&r.date<=to);
- const parts={power:total(local.filter(r=>r.kind==='electric'),r=>Math.round(r.value*r.share/10000)),
+ const parts={power:total(local.filter(r=>r.kind==='electric'),r=>portion(r.value,r.share,10000)),
    repairs:total(local.filter(r=>['repairJob','finishJob'].includes(r.kind)),r=>r.value),
    other:total(local.filter(r=>['expense','materials'].includes(r.kind)),r=>r.value),
    wages:total(rowsOf(f,'payrun').filter(r=>r.end>=from&&r.end<=to),r=>r.lines.find(l=>l.unit===unit)?.earned||0)};
  const g=total(prod,r=>r.g),cost=total(Object.values(parts),n=>n),raw=total(prod,r=>r.value);
- return {...parts,g,cost,raw,per:g?Math.round(cost*1000/g):null,full:g?Math.round((cost+raw)*1000/g):null};
+ return {...parts,g,cost,raw,per:g?portion(cost,1000,g):null,full:g?portion(cost+raw,1000,g):null};
 }
 
 // Record a new void event and a linked replacement in one atomic operation.

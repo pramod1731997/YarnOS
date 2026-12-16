@@ -244,3 +244,4 @@ export function authorizeSync(client,login,hash){
    WHERE d.client=? AND d.login=? AND d.state='approved' AND d.sync_hash=? AND d.sync_until>?
    AND a.role IN ('worker','helper') AND json_extract(a.extra,'$.enabled')=1`).get(client,login,hash,Date.now())?.id;
 }
+export function close(){db.close()}

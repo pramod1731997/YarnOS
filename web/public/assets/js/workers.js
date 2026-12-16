@@ -46,6 +46,8 @@ const staffStates=['staffActive','staffLeave','staffLeft'];
 const staffModes=['staffRegular','staffCover','staffResume','staffRelease'];
 const staffDocs=['staffID','staffBank','staffPhoto'];
 const staffActions=['staffSave','staffAssign'];
+// 3.0 employee profiles stored rupees. New records and all calculations use paise.
+const salaryPaise=p=>p.amountPaise??Math.round((p.amount||0)*100);
 const staffData=f=>f.workforce??{people:[],events:[],version:0};
 const staffLatest=(data,motor)=>data.events.findLast(e=>e.motor===motor)??{base:'',cover:''};
 const staffMotorIds=f=>f.machines.flatMap(m=>['A','B'].map(side=>machineId(m)+'-'+side));
@@ -87,7 +89,7 @@ function changeStaff(db,x,record){
    const login=db.users.find(u=>u.login===link&&u.role===role);
    if(link&&(!login||(login.unit!==unit&&person?.link!==link)))return fail('invalid');
    const id=person?.id??'W'+String(d.people.length+1).padStart(4,'0');
-   const snapshot={id,name,phone,role,unit,service,colour,status:x.status,pay,amount,link,date,actor,at,
+   const snapshot={id,name,phone,role,unit,service,colour,status:x.status,pay,amountPaise:Math.round(amount*100),link,date,actor,at,
      joined:person?.joined??date,docs:staffDocs.filter(k=>x[k]==='on')};
    if(worker&&person?.pay==='staffFixed'&&pay==='staffKg'){
      if(!['01','16'].includes(date.slice(-2))||![x.onKg,x.offKg].every(v=>/^\d{1,6}(\.\d{1,3})?$/.test(v)))return fail('staffCut');
@@ -127,7 +129,7 @@ function mountStaff(page,data){
  const dateInput=(key,min='1900-01-01')=>field(key,'date','date',`min="${min}" max="${staffToday()}" value="${staffToday()}"`);
  const version=hidden('version',d.version),who=id=>d.people.find(p=>p.id===id);
  const title=p=>[p.id,p.name,p.colour].filter(Boolean).join(' · ');
- const payText=p=>t(p.pay)+(p.amount?' ₹'+p.amount:'');
+ const payText=p=>t(p.pay)+(salaryPaise(p)?' '+cash(salaryPaise(p)):'');
  const describe=p=>[p.service.join(', '),t(p.role),t(p.status),payText(p)].join(' · ');
  const submit=key=>`<button class="primary">${t(key)}</button>`;
  const rows=d.people.map(p=>line(title(p),describe(p),`<button type="button" data-person="${p.id}">${t('staffHistory')} ›</button>`)).join('');
@@ -175,7 +177,7 @@ function mountStaff(page,data){
      function money(){
        el('staffMoney').innerHTML=worker&&get('pay').value==='staffKg'?
          (p?.pay==='staffFixed'?'<p>'+t('staffChange')+'</p>'+field('staffOn','onKg','number','min="0" step="0.001"')+field('staffOff','offKg','number','min="0" step="0.001"'):''):
-         field(engineer?'staffFee':'staffRate','amount','number','min="0.01" step="0.01" value="'+(p?.amount||(engineer?1500:''))+'"');
+         field(engineer?'staffFee':'staffRate','amount','number','min="0.01" step="0.01" value="'+((p&&salaryPaise(p)/100)||(engineer?1500:''))+'"');
      }
      if(worker)get('pay').onchange=money;
      money();

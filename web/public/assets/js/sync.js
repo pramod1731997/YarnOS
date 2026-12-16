@@ -109,7 +109,7 @@ async function sharedRequest(input){
  return result;
 }
 function backupPanel(data){
- if(!standalone)return panel('backup','<p>'+t('lastCopy')+' · '+E(data.lastCopy?new Date(data.lastCopy).toLocaleString():'—')+'</p>'+quickButton('backupNow',''));
+ if(!standalone)return panel('backup','<p>'+t('lastCopy')+' · '+E(data.lastCopy?new Date(data.lastCopy).toLocaleString(language+'-IN',{timeZone:'Asia/Kolkata'}):'—')+'</p>'+quickButton('backupNow',''));
  return panel('backup','<p>'+t('backupHint')+'</p><form id="saveLocal">'+box('pass','password','password','',false,'minlength="12" autocomplete="new-password"')+'<button class="primary">'+t('backupNow')+'</button></form>')+
  panel('restoreFile','<form id="loadLocal">'+box('file','restoreFile','file')+box('pass','password','password')+'<button>'+t('restoreFile')+'</button></form>');
 }

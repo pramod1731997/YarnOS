@@ -4,8 +4,8 @@ export const relations = {
  companies: 'name',
  machines: 'unit number spindles created',
  motors: 'machine side state quality tpm direction',
- workers: 'id name role unit colour status pay link joined',
- worker_history: 'worker date at actor unit pay status',
+ workers: 'id name role unit colour status pay link joined amountPaise',
+ worker_history: 'worker date at actor unit pay status amountPaise',
  assignments: 'motor base cover date at actor mode',
  accounts: 'login role unit language salt proof',
  devices: 'id login label state client lastSeen',
@@ -28,7 +28,7 @@ export const events = {
  slip_voids: ['voidSlip','worker ref replacement note'],
  other_events: ['', 'ref unit worker serial q g value']
 };
-const integer=new Set('machine number spindles tube low rate g value gross tare cones payG wage covered previousWeight variance earned recovery adjustment share kwh minutes reprint'.split(' '));
+const integer=new Set('amountPaise machine number spindles tube low rate g value gross tare cones payG wage covered previousWeight variance earned recovery adjustment share kwh minutes reprint'.split(' '));
 const constraints={
  units:'UNIQUE(code)', companies:'UNIQUE(name)',
  machines:'UNIQUE(unit,number), FOREIGN KEY(unit) REFERENCES units(code)',
