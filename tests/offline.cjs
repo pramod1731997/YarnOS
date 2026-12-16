@@ -14,7 +14,7 @@ const fetch=async(url,opts)=>{
  return {status:200,ok:true,json:async()=>data};
 };
 const ctx=vm.createContext({crypto,btoa,atob,TextEncoder,TextDecoder,AbortSignal,window:{localStorage:storage},navigator:{},fetch,assert,console,state,location:{protocol:'https:',hostname:'test.local',pathname:'/'},document:{createElement(){return{}},head:{appendChild(){}}},el:()=>null,say(){},signedIn:true});
-for(const name of ['database','language','queue','sync'])vm.runInContext(fs.readFileSync('web/public/assets/js/'+name+'.js','utf8'),ctx);
+for(const name of ['database','language','mill','queue','sync'])vm.runInContext(fs.readFileSync('web/public/assets/js/'+name+'.js','utf8'),ctx);
 vm.runInContext(String.raw`(async()=>{
  const disk=new Map();queued=async(method,arg)=>{if(method==='getAll')return [...disk.values()];if(method==='put')disk.set(arg.id,arg);else disk.delete(arg)};
  const login={login:'helper',password:'password-1234',label:'factory'};

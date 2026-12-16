@@ -28,7 +28,7 @@ function listEvents(f,kinds){
 }
 function receiptTable(recent){
  const ordered=recent.slice().reverse();
- return grid(['serial','weight'],ordered.map(c=>[c.serial,kg(c.g)]),'labelPrint',ordered.map(c=>c.serial));
+ return grid(['serial','weight','localRef'],ordered.map(c=>[c.serial,kg(c.g),c.op?.slice(-8)||'—']),'labelPrint',ordered.map(c=>c.serial));
 }
 function billList(f,kind){
  return rowsOf(f,kind).filter(e=>dueFor(f,e)>0).map(e=>[e.id,[e.id,e.vendor||e.name||e.unit,e.bill||e.month||e.end,cash(dueFor(f,e))].join(' · ')]);

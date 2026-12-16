@@ -144,7 +144,7 @@ function entryView(f,user){
  const heat=[...books(f,true).heat.values()].filter(h=>h.left&&pool.some(s=>s.unit===h.unit&&s.spec.split('/')[0]===h.q)||h.left&&user.role==='owner')
   .map(({id,unit,q,left})=>({id,unit,q,left}));
  return {pool,heat,batches:list.map(({worker,id,date,final})=>({worker,id,date,final})),
-   recent:livePacks(f).filter(r=>r.actor===user.login&&r.unit===user.unit).slice(-10).map(receipt)};
+   recent:livePacks(f).filter(r=>r.actor===user.login&&r.unit===user.unit).slice(-100).map(receipt)};
 }
 const receipt=({date,serial,spec,cones,gross,g,op})=>({date,serial,spec,cones,gross,g,op});
 const locked=(f,date)=>ledger(f).findLast(e=>['finishYear','reopenYear'].includes(e.kind)&&e.year===fyOf(date))?.kind==='finishYear';

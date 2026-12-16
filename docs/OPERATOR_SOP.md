@@ -16,7 +16,7 @@
 
 ## Page guide
 
-Use the left navigation on a PC or the menu button on a small screen. Switch between English, हिन्दी and मराठी in the header. Light and dark preferences are local to the browser. Refresh to see other devices' newly posted work.
+Use the left navigation on a PC or the menu button on a small screen. Switch between English, हिन्दी and मराठी in the header. Light and dark preferences are local to the browser. Connected desks receive live updates.
 
 | Page | What to do |
 | --- | --- |
@@ -83,7 +83,7 @@ Choose the motor and worker colour, then enter cones and actual empty carton wei
 
 For optional steaming, move kg from TFO WIP in Inventory. Record steam loss against that batch with a reason. Choose the matching heat batch when weighing. An empty heat selection takes from ordinary WIP. The separate previously weighed payroll batch controls wage coverage.
 
-With the server offline use the same prepared staff account and browser within 24 hours of the last online login. Print a **PENDING – DO NOT DISPATCH** slip for each queued entry. Match its local ID, time, worker, machine and weight against the queue. Keep pending cartons separate. After reconnection verify the accepted receipt and replace the slip with a final barcode label before dispatch. Rejected entries remain for review. Use Sync now after correcting the cause. Never clear site data with outstanding entries.
+With the server offline use the same prepared staff account and browser within 24 hours of the last online login. Print a **PENDING – DO NOT DISPATCH** slip for each queued entry. Match the last eight characters of its local ID in Latest cartons, time, worker, machine and weight against the queue. Keep pending cartons separate. After reconnection verify the accepted receipt and replace the slip with a final barcode label before dispatch. Rejected entries remain for review. Use Sync now after correcting the cause. Never clear site data with outstanding entries.
 
 Each authorized label request reserves a print number. The first is unmarked and the next requests carry R1, R2 and so on. A cancelled browser print dialog still consumes its number. Browser software cannot confirm physical output. Remove older labels.
 

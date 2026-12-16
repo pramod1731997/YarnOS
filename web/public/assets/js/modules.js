@@ -177,3 +177,4 @@ Object.assign(words,{
 });
 words.edition=['Production Hardened Edition','उत्पादन के लिए उन्नत संस्करण','उत्पादनासाठी सुधारित आवृत्ती'];
 words.unlockRequired=['Sign in again to sync','सिंक के लिए फिर लॉगिन करें','सिंकसाठी पुन्हा लॉगिन करा'];
+words.localRef=['Local ID ending','स्थानीय आईडी के अंतिम अंक','स्थानिक आयडीचा शेवट'];

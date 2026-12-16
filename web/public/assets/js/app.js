@@ -94,7 +94,8 @@ async function run(action,fields={}) {
       if(action==='setup'||action==='login') {
         setup=false;
         screen='home';
-        timer=setTimeout(()=>run('logout'),29*60*1000);
+        const lock=()=>{if(busy)timer=setTimeout(lock,250);else run('logout')};
+        timer=setTimeout(lock,29*60*1000);
       }
     }
     await refresh();

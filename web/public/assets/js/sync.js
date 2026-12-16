@@ -53,7 +53,7 @@ async function syncPending(manual=false){
      if(r.as===identity&&result.receipt&&currentView?.entry){
        const recent=currentView.entry.recent;
        if(!recent.some(c=>c.serial===result.receipt.serial))recent.push(result.receipt);
-       if(recent.length>10)recent.shift();
+       if(recent.length>100)recent.shift();
        const slot=el('receipts');if(slot)slot.innerHTML=receiptTable(recent);
      }
    }
@@ -88,7 +88,10 @@ async function sharedRequest(input){
    if(kind==='language'&&offlineView){offlineView.me.language=input.language;return {result:kind}}
    if(kind==='pack'&&persistentStore&&offlineView?.entry&&offlineView.until>Date.now()){
      const station=offlineView.entry.pool.find(i=>i.key===input.station);
-     if(!station||Number(input.gross)<=Number(input.tare)+Number(input.cones)*station.tube/1000)return {result:'badNet'};
+     try{
+       const cones=scaled(input.cones,0,1,9999);
+       if(!station||scaled(input.gross)<=scaled(input.tare,3,0)+cones*station.tube)return {result:'badNet'};
+     }catch{return {result:'badNet'}}
      await enqueue({input,station,ts:Date.now()});
      return {result:'pack',queued:true};
    }
@@ -182,7 +185,7 @@ function connectUpdates(){
  updates=new window.EventSource('/api/events');
  updates.onmessage=e=>{
    const kinds=JSON.parse(e.data);
-   if(kinds.includes('expired')){closeUpdates();return}
+   if(kinds.includes('expired')){closeUpdates();if(signedIn)loginForm('expired');return}
    scheduleView();
  };
  updates.onopen=scheduleView;

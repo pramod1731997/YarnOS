@@ -12,7 +12,7 @@ function barcode(serial){
 }
 function sticker(c,count=0){
  const [,twist,dir]=c.spec.split('/');
- return '<div class="sticker"><b>'+escapeText(c.serial)+'</b><div>'+c.date+(count?' <strong class="badge">'+t('reprint')+' #'+count+' (R'+count+')</strong>':'')+' &nbsp; '+twist+' '+dir+' · '+c.cones+' '+t('cones')+'</div><div>'+t('gross')+' '+kg(c.gross)+' &nbsp; '+t('weight')+' '+kg(c.g)+'</div>'+barcode(c.serial)+'</div>';
+ return '<div class="sticker"><b>'+escapeText(c.serial)+'</b><div>'+escapeText(c.date)+(count?' <strong class="badge">'+t('reprint')+' #'+count+' (R'+count+')</strong>':'')+' &nbsp; '+escapeText(twist)+' '+escapeText(dir)+' · '+escapeText(c.cones)+' '+t('cones')+'</div><div>'+t('gross')+' '+kg(c.gross)+' &nbsp; '+t('weight')+' '+kg(c.g)+'</div>'+barcode(c.serial)+'</div>';
 }
 function printBlock(html,label=false){
  const host=el('paper');
