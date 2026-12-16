@@ -22,4 +22,25 @@ Run Test-YarnOS.cmd with Node 24. Tests use temporary records and a separate dat
 * android contains an optional older Android WebView wrapper for local preview only. Use the browser website on managed tablets for the shared workflows.
 * legacy contains the previous project sources and design for reference. The former .NET/Docker backend, build workflow and sample web host belong to that earlier edition. They are outside the active startup path.
 
-This build is intended for a supervised pilot. It stores a single workspace snapshot in SQLite, so check responsiveness and backup size with your actual volume before wider rollout. It has no cloud deployment, automatic bank transfers, tax filing, device-scale integration or dedicated heat-setting module.
+## Storage and recovery
+
+The shared server uses [typed SQLite tables](../server/schema.mjs) with bound values, WAL, NORMAL synchronization and foreign keys. A unique operations index protects event IDs and replay keys. Master records and their ordered histories are stored separately. Extra fields preserve older record variants. SQLite commits changed records in one immediate transaction. The domain logic uses an in-memory workspace and immutable ledger entries, so measure working memory and report rendering with representative data. Use a single server per workspace.
+
+The upgrade verifies reconstructed records before dropping the legacy table. The separate .v30.bak copy is a plaintext SQLite database. Protect it as carefully as the live file. The portable .yos format encrypts logical records. A restored server requires a new staff login to register sync credentials again.
+
+## Running checks
+
+From the repository root, run the commands below with Node 24. Tests create temporary databases. Use a separate terminal for the optional sustained run.
+
+```powershell
+node --test tests/*.mjs tests/*.cjs
+$env:YARNOS_SOAK_SECONDS = '2100'
+node --test tests/soak.mjs
+Remove-Item Env:YARNOS_SOAK_SECONDS
+```
+
+- The storage benchmark writes 10,000 individual carton and audit records and samples an indexed weight and wage report every 100 inserts. It asserts a 99th percentile under 50 ms for each operation. It does not measure network or page rendering latency.
+- The HTTP run performs real packing requests and replays. It independently checks unique serials, total grams, wages in paise, database integrity and a restored backup. Runs longer than 1,803 seconds verify actual interactive session expiry. The server's live JavaScript contexts are sampled to detect memory retention.
+- Browser tests use simulated controls and Web Crypto. Test a managed browser on the factory network with a real scale, label printer and scanner before rollout. Check print output at actual size, including the longest serial and pending slip.
+
+The active release has no cloud deployment, automatic bank transfers or tax filing.
