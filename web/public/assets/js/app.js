@@ -14,6 +14,7 @@ function icon(k){return '<svg aria-hidden="true" width="19" height="19" viewBox=
 function draw(data){
   currentView=data;
   signedIn=true;
+  connectUpdates();
   setLanguage(data.me.language);
   const own=data.me.role==='owner',f=data.factory;
   if(!own)screen='packing';

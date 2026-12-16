@@ -1,3 +1,4 @@
+import {subscribe,publish} from './events.mjs';
 import {spawn} from 'node:child_process';
 import http from 'node:http';
 import https from 'node:https';
@@ -23,11 +24,12 @@ const tls=Boolean(process.env.YARNOS_CERT&&process.env.YARNOS_KEY);
 const host=tls?(process.env.YARNOS_HOST||'127.0.0.1'):'127.0.0.1';
 const port=Number(process.env.YARNOS_PORT||8787);
 const json=(res,r,status=200)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(r))};
+const cookie=req=>(req.headers.cookie||'').match(/(?:^|; *)yarnos=([a-f0-9]{64})/)?.[1];
 const deny=res=>json(res,{result:'denied'});
 async function api(req,res,x,ip){
  if(!x||!Object.hasOwn(x,'action')||Object.values(x).some(v=>typeof v!=='string'||v.length>400)||Object.keys(x).length>200)return deny(res);
  if(!['en','hi','mr'].includes(x.language))return deny(res);
- const token=(req.headers.cookie||'').match(/(?:^|; *)yarnos=([a-f0-9]{64})/)?.[1];
+ const token=cookie(req);
  const session=sessions.get(token);
  const id=session?.expires>Date.now()?session.id:null;
  const {revision,data:body}=read();
@@ -52,6 +54,7 @@ async function api(req,res,x,ip){
    if(result.result==='setup')try{backup()}catch{console.warn('Backup failed. Check disk and permissions.')}
  }
  if(x.action==='logout'){sessions.delete(token);res.setHeader('Set-Cookie','yarnos=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict')}
+ if(saved)publish(sessions,saved,x.action);
  if(result.me?.role==='owner')result.lastCopy=lastCopy();
  json(res,result);
 }
@@ -60,6 +63,14 @@ async function handler(req,res){
  res.setHeader('X-Content-Type-Options','nosniff');
  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'");
  const target=req.url.split('?')[0];
+ if(!tls&&!['localhost:'+port,'127.0.0.1:'+port].includes(req.headers.host))return deny(res);
+ if(req.method==='GET'&&target==='/api/events'){
+   const token=cookie(req),s=sessions.get(token);
+   const data=read().data;
+   if(!s||s.expires<=Date.now()||!data?.devices.some(d=>d.id===s.id&&d.state==='approved')||
+     !data.users.some(u=>u.login===s.login&&u.enabled))return res.writeHead(204).end();
+   return subscribe(res,token);
+ }
  if(req.method==='GET'){
    if(target!=='/'&&target!=='/YarnOS.html'&&!allowed.has(target.slice(1)))return res.writeHead(404).end();
    const file=target==='/'?'YarnOS.html':target.slice(1);
@@ -67,7 +78,7 @@ async function handler(req,res){
    res.writeHead(200,{'Content-Type':types[extname(file)]+'; charset=utf-8','Cache-Control':'no-cache'});
    return res.end(readText(file));
  }
- if(!tls&&req.headers.host!=='127.0.0.1:'+port&&req.headers.host!=='localhost:'+port)return deny(res);
+
  if(req.method!=='POST'||target!=='/access'||req.headers['x-yarnos']!=='1'||!req.headers['content-type']?.startsWith('application/json'))return deny(res);
  if(req.headers.origin!==((tls?'https://':'http://')+req.headers.host))return deny(res);
  const chunks=[];let len=0;
@@ -95,3 +106,5 @@ function nightly(){
  if(read().data&&(!last||today(Date.parse(last))<today(Date.now())))try{backup()}catch(err){console.error('Backup failed:',err.message)}
 }
 nightly();setInterval(nightly,60000).unref();
+
+setInterval(()=>publish(sessions,read().data),15000).unref();

@@ -24,6 +24,7 @@ function credentials(isNew) {
     '<small>'+t('length')+'</small>';
 }
 function loginForm(message='') {
+  closeUpdates();
   clearTimeout(timer);offlineView=null;sessionPassword="";identity="";lastReceipt=null;currentView=null;lastStation='';el('paper').innerHTML='';if(el('viewer').open)el('viewer').close();el('printBody').innerHTML='';
   signedIn=false;
   sessionId=null;

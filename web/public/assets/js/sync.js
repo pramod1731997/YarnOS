@@ -162,3 +162,41 @@ if(!standalone&&'serviceWorker' in navigator){
 if(!standalone){
  const manifest=document.createElement('link');manifest.rel='manifest';manifest.href='/manifest.webmanifest';document.head.appendChild(manifest);
 }
+
+// Never erase an in-progress weighing or machine edit during invalidation.
+let updates=null,refreshTimer;
+function closeUpdates(){
+ updates?.close();updates=null;clearTimeout(refreshTimer);
+}
+function connectUpdates(){
+ if(standalone||updates||!window.EventSource)return;
+ updates=new window.EventSource('/api/events');
+ updates.onmessage=e=>{
+   const kinds=JSON.parse(e.data);
+   if(kinds.includes('expired')){closeUpdates();return}
+   scheduleView();
+ };
+ updates.onopen=scheduleView;
+}
+function scheduleView(){
+ clearTimeout(refreshTimer);
+ refreshTimer=setTimeout(async()=>{
+   if(!signedIn||editId||!['centre','floor','packing'].includes(screen))return;
+   if(busy)return scheduleView();
+   const before=currentView,where=screen;
+   try{
+     const data=await request('view');
+     if(busy||before!==currentView||where!==screen||!data.me||editId)return;
+     if(where==='packing'){
+       const entry=data.entry||entryView(data.factory,data.me);
+       const form=el('bench');
+       if(form?.dataset.dirty){
+         el('receipts').innerHTML=receiptTable(data.entry?entry.recent:livePacks(data.factory).slice(-50));
+         currentView=data;
+         return;
+       }
+     }
+     draw(data);
+   }catch{/* Keep the cached display until reconnect. */}
+ },180);
+}

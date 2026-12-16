@@ -16,6 +16,8 @@ function packingPage(page,view,owner,f){
  '<div id="pad"><small>'+t('weight')+'</small><div aria-live="polite" id="totalKg"></div><div class="keys">'+pad+'</div><button type="submit" class="primary">'+t('pack')+'</button></div></form>'+
  '<div id="syncStatus"></div>'+controls+panel('latest','<div id="receipts">'+receiptTable(recent)+'</div>');
  const form=el('bench'),get=k=>form.elements.namedItem(k);
+ form.addEventListener("input",()=>{form.dataset.dirty="1"});
+ form.addEventListener("click",e=>{if(e.target.closest("[data-digit],[data-st]"))form.dataset.dirty="1"});
  let target=get('gross'),draft='',replace=false;
  const shortcuts=form.querySelectorAll('[data-st]');
  function preview(){
