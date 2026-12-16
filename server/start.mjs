@@ -5,9 +5,9 @@ import https from 'node:https';
 import {readFileSync,existsSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {join,extname} from 'node:path';
-import {randomBytes,webcrypto} from 'node:crypto';
+import {randomBytes,webcrypto,createHash} from 'node:crypto';
 import vm from 'node:vm';
-import {read,draft,save,home,backup,restore,lastCopy} from './store.mjs';
+import {registerSync,authorizeSync,read,draft,save,home,backup,restore,lastCopy} from './store.mjs';
 if(process.argv[2]==='restore'){restore(process.argv[3],process.argv[4]);console.log('Restored to',home);process.exit()}
 if(process.argv[2]==='backup'){console.log(backup()||'No records yet');process.exit()}
 const root=fileURLToPath(new URL('../web/public/',import.meta.url));
@@ -24,13 +24,24 @@ const tls=Boolean(process.env.YARNOS_CERT&&process.env.YARNOS_KEY);
 const host=tls?(process.env.YARNOS_HOST||'127.0.0.1'):'127.0.0.1';
 const port=Number(process.env.YARNOS_PORT||8787);
 const json=(res,r,status=200)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(r))};
+const digest=value=>createHash('sha256').update(value).digest('hex');
+const syncName=login=>'yos_sync_'+digest(login).slice(0,24);
 const cookie=req=>(req.headers.cookie||'').match(/(?:^|; *)yarnos=([a-f0-9]{64})/)?.[1];
 const deny=res=>json(res,{result:'denied'});
 async function api(req,res,x,ip){
  if(!x||!Object.hasOwn(x,'action')||Object.values(x).some(v=>typeof v!=='string'||v.length>400)||Object.keys(x).length>200)return deny(res);
  if(!['en','hi','mr'].includes(x.language))return deny(res);
  const token=cookie(req);
- const session=sessions.get(token);
+ let session=sessions.get(token);
+ const silent=req.url==='/access/sync';
+ if(silent){
+   if(x.action!=='pack'||!x.client||!x.as)return deny(res);
+   const name=syncName(x.as)+'=';
+   const key=req.headers.cookie?.split(/; */).find(v=>v.startsWith(name))?.slice(name.length);
+   const device=key&&authorizeSync(x.client,x.as,digest(key));
+   if(!device)return json(res,{result:'expired'});
+   session={id:device,login:x.as,expires:Date.now()+1000};
+ }
  const id=session?.expires>Date.now()?session.id:null;
  const {revision,data:body}=read();
  if(x.action==='login'&&!body)return deny(res);
@@ -51,6 +62,12 @@ async function api(req,res,x,ip){
    const sid=randomBytes(32).toString('hex');
    sessions.delete(token);sessions.set(sid,{id:device,login:x.login.trim().toLowerCase(),expires:Date.now()+30*60000});
    res.setHeader('Set-Cookie','yarnos='+sid+'; Path=/; HttpOnly; SameSite=Strict; Max-Age=1800'+(tls?'; Secure':''));
+   const login=x.login.trim().toLowerCase();
+   if(saved.users.some(u=>u.login===login&&['worker','helper'].includes(u.role))){
+     const secret=randomBytes(32).toString('hex');
+     registerSync(device,digest(secret),Date.now()+30*86400000);
+     res.appendHeader('Set-Cookie',syncName(login)+'='+secret+'; Path=/access/sync; HttpOnly; SameSite=Strict; Max-Age=2592000'+(tls?'; Secure':''));
+   }
    if(result.result==='setup')try{backup()}catch{console.warn('Backup failed. Check disk and permissions.')}
  }
  if(x.action==='logout'){sessions.delete(token);res.setHeader('Set-Cookie','yarnos=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict')}
@@ -79,7 +96,7 @@ async function handler(req,res){
    return res.end(readText(file));
  }
 
- if(req.method!=='POST'||target!=='/access'||req.headers['x-yarnos']!=='1'||!req.headers['content-type']?.startsWith('application/json'))return deny(res);
+ if(req.method!=='POST'||!['/access','/access/sync'].includes(req.url)||req.headers['x-yarnos']!=='1'||!req.headers['content-type']?.startsWith('application/json'))return deny(res);
  if(req.headers.origin!==((tls?'https://':'http://')+req.headers.host))return deny(res);
  const chunks=[];let len=0;
  for await(const c of req){len+=c.length;if(len>32768)return deny(res);chunks.push(c)}

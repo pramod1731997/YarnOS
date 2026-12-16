@@ -92,3 +92,8 @@ button:focus-visible{outline:3px solid #d79410}
 #pad .keys button{margin:0}
 #netRead svg{flex-shrink:0}
 body.night #packForm input.focusField{background:#54451c;color:white}
+.sticker.pending{border:3px dashed currentColor;overflow-wrap:anywhere}
+.sticker .badge,.sticker.pending strong{border:2px solid currentColor;padding:2px 5px}
+#paper .sticker.pending{display:flex;flex-direction:column;justify-content:space-evenly;font-size:10pt}
+#paper .sticker.pending strong{font-size:14pt}
+#scaleRow{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}

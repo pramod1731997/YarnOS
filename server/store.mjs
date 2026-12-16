@@ -39,7 +39,7 @@ function upsert(table,pos,item){
 function rows(table,reverse=false){
  return sql('SELECT * FROM '+table+' ORDER BY pos '+(reverse?'DESC':'ASC')).all().map(({pos,extra,...row})=>{
    const item=JSON.parse(extra);
-   for(const [k,v] of Object.entries(row))if(v!==null)item[k]=v;
+   for(const [k,v] of Object.entries(row))if(v!==null&&columns[table].includes(k))item[k]=v;
    return {pos,item};
  });
 }
@@ -150,6 +150,8 @@ export function save(data,rev){
    if(!previous)populate(JSON.parse(JSON.stringify(data)),1);
    else{
      masters(data,previous);
+     sql(`UPDATE devices SET sync_hash=NULL,sync_until=NULL WHERE sync_hash IS NOT NULL AND
+       (state!='approved' OR login IN (SELECT login FROM accounts WHERE json_extract(extra,'$.enabled')!=1))`).run();
      const a=data.factory.ledger||[];
      for(let i=previous.factory?.ledger?.length||0;i<a.length;i++)append(a[i],i);
      for(let i=data.logs.length-previous.logs.length-1;i>=0;i--)upsert('activity_log',data.logs.length-1-i,data.logs[i]);
@@ -226,4 +228,19 @@ export function prune(latest,key){
    days.add(day);months.add(month);
    if(!protect&&file!==latest)unlinkSync(file);
  }
+}
+
+// Server-only digests are excluded from view models and portable backups.
+if(!db.prepare("SELECT 1 FROM pragma_table_info('devices') WHERE name='sync_hash'").get()){
+ transaction(()=>{
+   db.exec('ALTER TABLE devices ADD COLUMN sync_hash TEXT; ALTER TABLE devices ADD COLUMN sync_until INTEGER');
+ });
+}
+export function registerSync(id,hash,until){
+ sql("UPDATE devices SET sync_hash=?,sync_until=? WHERE id=? AND state='approved'").run(hash,until,id);
+}
+export function authorizeSync(client,login,hash){
+ return sql(`SELECT d.id FROM devices d JOIN accounts a ON a.login=d.login
+   WHERE d.client=? AND d.login=? AND d.state='approved' AND d.sync_hash=? AND d.sync_until>?
+   AND a.role IN ('worker','helper') AND json_extract(a.extra,'$.enabled')=1`).get(client,login,hash,Date.now())?.id;
 }

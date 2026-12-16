@@ -10,9 +10,9 @@ function barcode(serial){
  });
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(x+12)+' 58" preserveAspectRatio="none" aria-label="'+escapeText(serial)+'">'+bars+'</svg>';
 }
-function sticker(c){
+function sticker(c,count=0){
  const [,twist,dir]=c.spec.split('/');
- return '<div class="sticker"><b>'+escapeText(c.serial)+'</b><div>'+c.date+' &nbsp; '+twist+' '+dir+' · '+c.cones+' '+t('cones')+'</div><div>'+t('gross')+' '+kg(c.gross)+' &nbsp; '+t('weight')+' '+kg(c.g)+'</div>'+barcode(c.serial)+'</div>';
+ return '<div class="sticker"><b>'+escapeText(c.serial)+'</b><div>'+c.date+(count?' <strong class="badge">'+t('reprint')+' #'+count+' (R'+count+')</strong>':'')+' &nbsp; '+twist+' '+dir+' · '+c.cones+' '+t('cones')+'</div><div>'+t('gross')+' '+kg(c.gross)+' &nbsp; '+t('weight')+' '+kg(c.g)+'</div>'+barcode(c.serial)+'</div>';
 }
 function printBlock(html,label=false){
  const host=el('paper');
@@ -24,4 +24,11 @@ function printBlock(html,label=false){
  el('dismiss').onclick=()=>dialog.close();
  el('printNow').onclick=()=>{dialog.close();window.print()};
  dialog.showModal();
+}
+function pendingSlip({input,station,ts}){
+ const net=Math.round(input.gross*1000)-Math.round(input.tare*1000)-Number(input.cones)*station.tube;
+ const timestamp=new Date(ts).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',hour12:false});
+ return '<div class="sticker pending"><strong>'+t('pendingWarning')+'</strong><div>'+E(input.op)+'</div><div>'+E(timestamp)+' IST</div><div>'+
+   E([station.unit,station.mid,station.side,station.workerName||station.worker,station.colour,station.spec].join(' · '))+
+   '</div><div>'+t('cones')+' '+E(input.cones)+' · '+t('gross')+' '+E(input.gross)+' · '+t('weight')+' '+kg(net)+'</div></div>';
 }

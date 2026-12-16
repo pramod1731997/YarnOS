@@ -93,7 +93,7 @@ function stations(f,user){
      const a=staffLatest(d,mid+'-'+side),p=d.people.find(p=>p.id===(a.cover||a.base));
      const motor=m[side],q=gradeOf(f,motor.quality);
      if(!q||!p||p.status!=='staffActive'||p.unit!==m.unit||motor.state!=='active'||(user.role==='worker'&&p.link!==user.login))continue;
-     const item={mid,side,unit:m.unit,worker:p.id,colour:p.colour,spec:specOf(motor),tube:q.tube,since:a.date};
+     const item={mid,side,unit:m.unit,worker:p.id,workerName:p.name,colour:p.colour,spec:specOf(motor),tube:q.tube,since:a.date};
      items.push(item);pair.push(item);
    }
    if(pair.length===2&&pair[0].worker===pair[1].worker&&pair[0].spec===pair[1].spec)
@@ -128,7 +128,7 @@ function postMill(db,x,user,record){
  const prior=a.find(e=>e.op===x.op);
  if(prior){
    insist(prior.kind===kind&&prior.actor===user.login,'conflict');
-   return {result:kind,id:prior.id,receipt:kind==='pack'?receipt(prior):undefined};
+   return {result:kind,id:prior.id,reprint:prior.reprint,receipt:kind==='pack'?receipt(prior):undefined};
  }
  const date=day(x.date||staffToday());insist(date<=staffToday(),'staffOrder');
  if(kind!=='reopenYear'&&kind!=='labelPrint')insist(!locked(f,date),'yearLock');
@@ -219,7 +219,8 @@ function postMill(db,x,user,record){
  }
  case 'resetSeries':
    e.month=staffToday().slice(0,7);insist(e.month>seriesOf(f),'conflict');break;
- case 'labelPrint':{const c=carton();insist(isOwner||(c.actor===user.login&&c.unit===user.unit),'denied');break}
+ case 'labelPrint':{const c=carton();insist(isOwner||(c.actor===user.login&&c.unit===user.unit),'denied');
+   e.reprint=rowsOf(f,'labelPrint').filter(r=>r.serial===e.serial).length;break}
  case 'voidPack':case 'allocate':case 'ship':case 'sale':{
    const c=carton();
    if(kind==='allocate'){insist(!locked(f,c.date)&&e.note,'yearLock');e.previous=ownerOf(f,c);company();break}
@@ -275,6 +276,6 @@ function postMill(db,x,user,record){
    insist(!a.some(r=>r.unit===e.unit&&r.q===e.q&&r.date>date&&['buy','opening','move','issue','receive','pack','adjust','voidPack'].includes(r.kind)),'stockOrder');
  if(e.warp)insist(!a.some(r=>r.warp===e.warp&&r.q===e.q&&r.date>date),'stockOrder');
  f.ledger??=[];f.ledger.push(e);
- return {...record(kind,e.serial||e.id),id:e.id,receipt:kind==='pack'?receipt(e):undefined};
+ return {...record(kind,e.serial||e.id),id:e.id,reprint:e.reprint,receipt:kind==='pack'?receipt(e):undefined};
  }catch(err){if(err.rule)return {result:err.rule};throw err}
 }

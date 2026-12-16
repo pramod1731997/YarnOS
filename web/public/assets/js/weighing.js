@@ -1,7 +1,7 @@
 function packingPage(page,view,owner,f){
  const opts=view.pool.map(i=>[i.key,[i.mid,i.side,i.colour,i.spec].join(' · ')]);
  const final=view.batches.filter(v=>v.final);
- const input=when()+choose('station','station',opts.concat(final.map(b=>['exit:'+b.id,t('final')+' '+b.id+' · '+b.worker])))+
+ const input='<div id="scaleRow"><button type="button" id="scaleButton" hidden>'+t('scaleConnect')+'</button><small id="scaleStatus" aria-live="polite">'+t('scaleManual')+'</small></div>'+when()+choose('station','station',opts.concat(final.map(b=>['exit:'+b.id,t('final')+' '+b.id+' · '+b.worker])))+
  num('cones','cones',15,1).replace('min="0"','min="1"')+num('gross','gross')+num('tare','tare')+
  '<div id="batchChoice"></div><div class="reading" id="netRead"></div>';
  const controls=owner?detail('series','<p>'+seriesOf(f)+'</p>'+formFor('resetSeries','',true,false))+
@@ -35,6 +35,7 @@ function packingPage(page,view,owner,f){
  form.onfocusin=e=>{if(e.target.type==='number')select(e.target)};
  form.oninput=e=>{if(e.target.type==='number'){draft=e.target.value;replace=false}preview()};
  for(const key of form.querySelectorAll('[data-digit]'))key.onclick=()=>{
+   if(target.readOnly)return;
    const d=key.dataset.digit;
    let next=d==='⌫'?draft.slice(0,-1):(replace?'':draft)+d;
    if(next==='.')next='0.';
@@ -52,5 +53,79 @@ function packingPage(page,view,owner,f){
  }
  if(pool.some(i=>i.key===lastStation))get('station').value=lastStation;
  get('station').onchange=change;change();
+ bindScale(form,get("gross"),preview);
  showQueue();
+}
+
+// Accept one complete positive kg/g reading. Reject unstable, overloaded, negative
+// or ambiguous frames. Scales with a different protocol use manual entry.
+function scaleGrams(line){
+ const m=/^\s*(?:(ST|US)[ ,]+)?(?:(?:GS|NT|G|N)[ ,]+)?\+?\s*(\d{1,6}(?:\.\d{1,3})?)\s*(kg|g)\s*$/i.exec(line);
+ if(!m||m[1]?.toUpperCase()==='US')return null;
+ const grams=m[3].toLowerCase()==='kg'?Math.round(Number(m[2])*1000):Number(m[2]);
+ return Number.isSafeInteger(grams)&&grams>0&&grams<=999999999?grams:null;
+}
+function stabilizer(){
+ let last,count=0;
+ return line=>{
+   const value=scaleGrams(line);
+   count=value&&last===value?count+1:1;last=value;
+   return count>=3?value:null;
+ };
+}
+let disconnectScale=()=>{};
+function bindScale(form,gross,preview){
+ if(!navigator.serial)return;
+ const button=el('scaleButton'),status=el('scaleStatus');
+ let port,reader,watchdog,stopped=false;
+ button.hidden=false;
+ async function stop(){
+   stopped=true;clearTimeout(watchdog);
+   const active=reader;reader=null;
+   if(active)try{await active.cancel()}catch{}
+ }
+ disconnectScale=stop;
+ button.onclick=async()=>{
+   if(port)return stop();
+   button.disabled=true;stopped=false;
+   try{
+     port=await navigator.serial.requestPort();
+     if(stopped)return;
+     await port.open({baudRate:9600,dataBits:8,stopBits:1,parity:'none'});
+     if(stopped)return;
+     reader=port.readable.getReader();
+     const stream=reader,decoder=new TextDecoder(),feed=stabilizer();
+     let buffer='';
+     function render(value){
+       gross.value=value?kg(value):'';
+       status.textContent=t(value?'scaleReady':'scaleWaiting');
+       preview();
+     }
+     button.textContent=t('scaleStop');button.disabled=false;
+     gross.readOnly=true;form.dataset.dirty='1';render(null);
+     try{
+       while(!stopped){
+         const {done,value}=await stream.read();
+         if(done||stopped)break;
+         buffer+=decoder.decode(value,{stream:true});
+         const lines=buffer.split(/[\r\n]+/);buffer=lines.pop();
+         if(buffer.length>256)throw Error('frame');
+         for(const line of lines){
+           if(!line.trim())continue;
+           render(feed(line));clearTimeout(watchdog);
+           watchdog=setTimeout(()=>{feed('');render(null)},2500);
+         }
+       }
+     }finally{stream.releaseLock()}
+   }catch{/* Access denied or unplugged. Always restore manual input below. */}
+   finally{
+     clearTimeout(watchdog);reader=null;
+     if(port)try{await port.close()}catch{}
+     port=null;
+     if(gross.readOnly)gross.value='';
+     gross.readOnly=false;button.disabled=false;button.textContent=t('scaleConnect');
+     status.textContent=t('scaleManual');
+     if(form.isConnected)preview();
+   }
+ };
 }

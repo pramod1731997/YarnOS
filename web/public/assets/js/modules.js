@@ -152,3 +152,13 @@ ledger|Movements|लेनदेन|व्यवहार`.split('\n')){
  const [key,...values]=line.split('|');words[key]=values;
 }
 const millScreens=['centre','catalog','purchases','inventory','packing','warping','payroll','costs','service','reports','alerts','backup'];
+Object.assign(words,{
+ pendingWarning:['PENDING – DO NOT DISPATCH','लंबित – माल न भेजें','प्रलंबित – माल पाठवू नका'],
+ pendingSlip:['Print pending slip','लंबित पर्ची छापें','प्रलंबित पावती छापा'],
+ reprint:['REPRINT','दोबारा छपाई','पुनर्मुद्रण'],
+ scaleConnect:['Connect digital scale','डिजिटल तराजू जोड़ें','डिजिटल काटा जोडा'],
+ scaleStop:['Disconnect scale','तराजू हटाएँ','काटा डिस्कनेक्ट करा'],
+ scaleWaiting:['Waiting for stable kg','स्थिर वजन की प्रतीक्षा','स्थिर वजनाची प्रतीक्षा'],
+ scaleManual:['Manual weighing','हाथ से वजन भरें','वजन स्वतः भरा'],
+ scaleReady:['Stable reading','स्थिर वजन','स्थिर वजन']
+});

@@ -31,7 +31,7 @@ function showQueue(){
  const box=el('syncStatus');if(!box||standalone)return;
  const list=pendingEntries();
  box.innerHTML=panel('pendingSync','<div class="row"><b>'+list.length+'</b>'+quickButton('sendNow','')+'</div>'+
-   list.map(v=>line(v.input.date+' · '+v.input.station.split('|')[0]+' · '+v.input.gross+' kg',v.input.op.slice(-8)+' · '+t(v.error||'queued'),v.error?quickButton('archive',v.input.op):'')).join(''));
+   list.map(v=>line(v.input.date+' · '+v.input.station.split('|')[0]+' · '+v.input.gross+' kg',v.input.op.slice(-8)+' · '+t(v.error||'queued'),quickButton('pendingSlip',v.input.op)+(v.error?quickButton('archive',v.input.op):''))).join(''));
 }
 async function syncPending(){
  if(syncing||standalone||!identity||!signedIn)return;
@@ -40,7 +40,7 @@ async function syncPending(){
  try{
   for(const item of list){
     if(item.input.as!==identity)break;
-    const result=await sendRequest(item.input);
+    const result=await sendRequest(item.input,'/access/sync');
     if(prefix!==pendingKey())break;
     if(result.result==='expired'){say('expired');break}
     if(result.result!=='pack'){
@@ -86,7 +86,7 @@ async function sharedRequest(input){
    if(kind==='pack'&&persistentStore&&offlineView?.entry&&offlineView.until>Date.now()){
      const station=offlineView.entry.pool.find(i=>i.key===input.station);
      if(!station||Number(input.gross)<=Number(input.tare)+Number(input.cones)*station.tube/1000)return {result:'badNet'};
-     persistentStore.setItem(pendingKey()+input.op,JSON.stringify({input,ts:Date.now()}));
+     persistentStore.setItem(pendingKey()+input.op,JSON.stringify({input,station,ts:Date.now()}));
      return {result:'pack',queued:true};
    }
    throw err;
@@ -130,6 +130,11 @@ function bindBackup(){
 words.replaceWarning=['Replaces all local data. Back up first.','स्थानीय डेटा बदलेगा। पहले बैकअप लें।','स्थानिक माहिती बदलेल. आधी बॅकअप घ्या.'];
 async function performTool(tool,id){
  try{
+   if(tool==='pendingSlip'){
+     const item=pendingEntries().find(r=>r.input.op===id);
+     if(item)printBlock(pendingSlip(item),true);
+     return;
+   }
    if(tool==='backupNow'){const r=await request('backupNow');if(r.result==='backupNow')return run('backup');return say(r.result)}
    if(tool==='sendNow'){await syncPending();if(!pendingEntries().length)await run('packing');return}
    if(tool==='download'||tool==='archive'){
@@ -150,14 +155,14 @@ async function performTool(tool,id){
      if(!c)return say('badScan');
      const r=await request('labelPrint',{serial:id,op:previewId()});
      if(r.result!=='labelPrint')return say(r.result);
-     printBlock(sticker(c),true);
+     printBlock(sticker(c,r.reprint),true);
    }
  }catch{say('failed')}
 }
 if(!standalone&&'serviceWorker' in navigator){
  navigator.serviceWorker.register('/sw.js').catch(()=>say('failed'));
  window.addEventListener('online',syncPending);
- setInterval(syncPending,60000);
+ setInterval(syncPending,10000);
 }
 if(!standalone){
  const manifest=document.createElement('link');manifest.rel='manifest';manifest.href='/manifest.webmanifest';document.head.appendChild(manifest);

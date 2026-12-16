@@ -12,6 +12,7 @@ const pages=sections.flat()
 const navPaths=['M3 12l9-9 9 9v9H3z M9 21v-6h6v6','M3 4h18v15H3z M7 9v5m5-5v5m5-5v5','M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10','M3 5h18v15H3z M3 11h18M8 8h8M8 15h8','M3 7h16l-4-4M21 17H5l4 4','M2 4h3l3 12h11l3-9H6M9 20h1m8 0h1','M3 4h10l9 9-9 9-10-10z M8 8h1','M4 20c0-8 13-8 13 0 M10 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8 M17 6q6 3 1 6m0 3q4 1 4 5','M3 5h18v14H3z M3 10h18m-6 5h3','M14 2L4 14h7l-1 8 10-13h-8z','M21 6l-4 4-4-4 4-4q-9-1-7 9l-8 8 3 3 8-8q9 2 8-8z','M4 21v-8m8 8V3m8 18V9','M4 17h16l-2-4V9a6 6 0 0 0-12 0v4z M10 20h4','M2 21V9l7 4V8l7 4V3h5v18z','M12 2l9 4v6q-1 6-9 10Q4 18 3 12V6z M8 12l3 3 5-6','M2 3h15v13H2z M15 10h7v12h-7z M6 20h5','M3 12h5l3-9 3 17 3-8h5','M3 12a9 9 0 1 1 3 7 M3 6v6h6 M12 8v6l4 2']
 function icon(k){return '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24"><path d="'+navPaths[pages.indexOf(k)]+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'}
 function draw(data){
+  disconnectScale();
   currentView=data;
   signedIn=true;
   connectUpdates();

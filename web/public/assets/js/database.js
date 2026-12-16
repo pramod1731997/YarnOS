@@ -90,8 +90,8 @@ async function request(action, fields={}) {
   }
   return sharedRequest(input);
 }
-async function sendRequest(input){
-  const response=await fetch('/access',{signal:AbortSignal.timeout(12000),
+async function sendRequest(input,url='/access'){
+  const response=await fetch(url,{signal:AbortSignal.timeout(12000),
     method:'POST', headers:{'Content-Type':'application/json','X-YarnOS':'1'}, body:JSON.stringify(input)
   });
   if(response.status===429) return {result:'limited'};
