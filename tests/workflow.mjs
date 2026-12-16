@@ -109,8 +109,8 @@ try{
  const file=readdirSync(env.YARNOS_BACKUPS).sort().at(-1);
  const restored=join(root,'restored');
  execFileSync(process.execPath,['server/start.mjs','restore',join(env.YARNOS_BACKUPS,file),join(root,'recovery.key')],{env:{...env,YARNOS_DATA:restored}});
- const db=new DatabaseSync(join(restored,'mill.sqlite'));
- const copy=JSON.parse(db.prepare('SELECT body FROM workspace').get().body);db.close();
+ process.env.YARNOS_DATA=restored;
+ const copy=(await import('../server/store.mjs')).read().data;
  assert.deepEqual(copy.factory,ownerData.factory);
  assert.deepEqual(copy.logs,ownerData.logs);
  console.log('PASS',count,'API calls, offline assets, pay cycles, inventory, idempotency, role isolation and encrypted recovery');

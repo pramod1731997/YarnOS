@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {join,extname} from 'node:path';
 import {randomBytes,webcrypto} from 'node:crypto';
 import vm from 'node:vm';
-import {read,save,home,backup,restore,lastCopy} from './store.mjs';
+import {read,draft,save,home,backup,restore,lastCopy} from './store.mjs';
 if(process.argv[2]==='restore'){restore(process.argv[3],process.argv[4]);console.log('Restored to',home);process.exit()}
 if(process.argv[2]==='backup'){console.log(backup()||'No records yet');process.exit()}
 const root=fileURLToPath(new URL('../web/public/',import.meta.url));
@@ -15,10 +15,10 @@ const html=readText('YarnOS.html');
 const allowed=new Set(['sw.js','manifest.webmanifest','icon.svg',...Array.from(html.matchAll(/(?:src|href)="([^"]+)"/g),m=>m[1])]);
 const scripts=['database','language','auth','factory','workers','mill','payroll'];
 const code=scripts.map(n=>readText('assets/js/'+n+'.js')).join('\n');
-const rules=new vm.Script(code+'\nsessionId=authenticated;localRequest(payload).then(result=>({result,device:sessionId}))');
+const rules=new vm.Script(code+'\nsessionId=authenticated;localRequest(payload,working,persist).then(result=>({result,device:sessionId}))');
 const sessions=new Map(),limits=new Map();
 const setupPath=join(home,'setup.txt');
-if(!read().body&&!existsSync(setupPath))writeFileSync(setupPath,randomBytes(12).toString('hex'),{mode:0o600});
+if(!read().data&&!existsSync(setupPath))writeFileSync(setupPath,randomBytes(12).toString('hex'),{mode:0o600});
 const tls=Boolean(process.env.YARNOS_CERT&&process.env.YARNOS_KEY);
 const host=tls?(process.env.YARNOS_HOST||'127.0.0.1'):'127.0.0.1';
 const port=Number(process.env.YARNOS_PORT||8787);
@@ -30,20 +30,20 @@ async function api(req,res,x,ip){
  const token=(req.headers.cookie||'').match(/(?:^|; *)yarnos=([a-f0-9]{64})/)?.[1];
  const session=sessions.get(token);
  const id=session?.expires>Date.now()?session.id:null;
- const {revision,body}=read();
+ const {revision,data:body}=read();
  if(x.action==='login'&&!body)return deny(res);
  if(x.action==='setup'&&(body||x.setup!==readFileSync(setupPath,'utf8')))return deny(res);
  if(['login','setup'].includes(x.action)&&(!x.label?.trim()||!x.password||!x.login||!x.client))return deny(res);
  if(!['login','setup','init'].includes(x.action)&&!id)return json(res,{result:'expired'});
  if(id&&session.login!==x.as&&x.action!=='login'&&x.action!=='init')return json(res,{result:'expired'});
  if(x.action==='backupNow'){
-   const d=JSON.parse(body),u=d.users.find(u=>u.login===session.login&&u.enabled);
+   const d=body,u=d.users.find(u=>u.login===session.login&&u.enabled);
    if(u?.role!=='owner'||!d.devices.some(v=>v.id===id&&v.state==='approved'))return deny(res);
    return json(res,{result:x.action,lastCopy:backup()});
  }
  let saved=null;
- const localStorage={getItem:k=>k==='yarnos.preview.access.v1'?body:null,setItem(k,v){if(k==='yarnos.preview.access.v1')saved=v},removeItem(){}};
- const {result,device}=await rules.runInNewContext({window:{localStorage},location:{protocol:'file:'},crypto:webcrypto,btoa,TextEncoder,authenticated:id,payload:x},{timeout:3000});
+ const localStorage={getItem(){},setItem(){},removeItem(){}};
+ const {result,device}=await rules.runInNewContext({window:{localStorage},location:{protocol:'file:'},crypto:webcrypto,btoa,TextEncoder,authenticated:id,payload:x,working:draft(body),persist:data=>{saved=data}},{timeout:3000});
  if(saved)save(saved,revision);
  if(result.result==='login'||result.result==='setup'){
    const sid=randomBytes(32).toString('hex');
@@ -86,12 +86,12 @@ server.listen(port,host,()=>{
  if(!tls&&process.argv.includes('--open')&&process.platform==='win32'){
    spawn('explorer.exe',['http://127.0.0.1:'+port+'/'],{detached:true,stdio:'ignore'}).on('error',()=>{}).unref();
  }
- console.log('Data folder:',home);if(!read().body)console.log('First owner setup key:',readFileSync(setupPath,'utf8'));
+ console.log('Data folder:',home);if(!read().data)console.log('First owner setup key:',readFileSync(setupPath,'utf8'));
 });
 function nightly(){
  for(const [k,v] of sessions)if(v.expires<=Date.now())sessions.delete(k);
  const today=d=>new Date(d+19800000).toISOString().slice(0,10);
  const last=lastCopy();
- if(read().body&&(!last||today(Date.parse(last))<today(Date.now())))try{backup()}catch(err){console.error('Backup failed:',err.message)}
+ if(read().data&&(!last||today(Date.parse(last))<today(Date.now())))try{backup()}catch(err){console.error('Backup failed:',err.message)}
 }
 nightly();setInterval(nightly,60000).unref();

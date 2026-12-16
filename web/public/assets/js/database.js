@@ -28,8 +28,8 @@ function previewId() {
 }
 const storageKey = 'yarnos.preview.access.v1';
 
-async function localRequest(input) {
-  const db = JSON.parse(previewStore.getItem(storageKey)) || {users:[],devices:[],logs:[]};
+async function localRequest(input, serverDb, persist) {
+  const db = serverDb || JSON.parse(previewStore.getItem(storageKey)) || {users:[],devices:[],logs:[]};
   db.factory ??= initialFactory();
   const {action,target,label} = input;
   const login = input.login?.trim().toLowerCase();
@@ -38,7 +38,7 @@ async function localRequest(input) {
   function record(result, subject='', actor=user?.login || login, name=device?.label || label) {
     db.logs.unshift({actor,action:result,target:subject,device:name,deviceId:device?.id,at:new Date().toISOString()});
     if(device) device.lastSeen=new Date().toISOString();
-    previewStore.setItem(storageKey,JSON.stringify(db));
+    if(persist)persist(db);else previewStore.setItem(storageKey,JSON.stringify(db));
     return {result};
   }
   if(action==='init') return {ownerExists:db.users.length>0};
