@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {join,extname} from 'node:path';
 import {randomBytes,webcrypto,createHash} from 'node:crypto';
 import vm from 'node:vm';
-import {registerSync,authorizeSync,read,draft,save,home,backup,restore,lastCopy} from './store.mjs';
+import {registerSync,authorizeSync,read,draft,save,home,backup,restore,lastCopy,retryMirror} from './store.mjs';
 if(process.argv[2]==='restore'){restore(process.argv[3],process.argv[4]);console.log('Restored to',home);process.exit()}
 if(process.argv[2]==='backup'){console.log(backup()||'No records yet');process.exit()}
 const root=fileURLToPath(new URL('../web/public/',import.meta.url));
@@ -142,7 +142,11 @@ function nightly(){
  const today=d=>new Date(d+19800000).toISOString().slice(0,10);
  const last=lastCopy();
  inspectAlerts(read().data?.factory);
- if(read().data&&(!last||today(Date.parse(last))<today(Date.now())))try{backup()}catch(err){void notify('backup_failed');console.error('Backup failed:',err.message)}
+ if(!read().data)return;
+ try{
+   if(!last||today(Date.parse(last))<today(Date.now()))backup();
+   else retryMirror();
+ }catch(err){void notify('backup_failed');console.error('Backup failed:',err.message)}
 }
 nightly();setInterval(nightly,60000).unref();
 

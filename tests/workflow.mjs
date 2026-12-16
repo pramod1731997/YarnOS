@@ -165,7 +165,8 @@ try{
  const restored=join(root,'restored');
  execFileSync(process.execPath,['server/start.mjs','restore',join(env.YARNOS_BACKUPS,file),join(root,'recovery.key')],{env:{...env,YARNOS_DATA:restored}});
  process.env.YARNOS_DATA=restored;
- const copy=(await import('../server/store.mjs')).read().data;
+ const storage=await import('../server/store.mjs');
+ const copy=storage.read().data;storage.close();
  assert.deepEqual(copy.factory,ownerData.factory);
  assert.deepEqual(copy.logs,ownerData.logs);
  console.log('PASS',count,'API calls, offline assets, pay cycles, inventory, idempotency, role isolation and encrypted recovery');

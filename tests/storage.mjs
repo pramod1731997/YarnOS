@@ -90,3 +90,14 @@ test('malformed migration preserves the original workspace',()=>{
  assert.throws(()=>execFileSync(process.execPath,['server/start.mjs','backup'],{env:{...process.env,YARNOS_DATA:dir},stdio:'pipe'}));
  assert.deepEqual(readCopy(path),bad);assert.deepEqual(readCopy(path+'.v30.bak'),bad);
 });
+test('a corrupted latest file never suppresses backups and a disconnected mirror catches up',()=>{
+ const at=store.lastCopy();
+ assert(at);
+ const name='YarnOS-'+at.replaceAll(':','-')+'.yos';
+ const target=join(mirror,name);
+ rmSync(target);store.retryMirror();
+ assert.deepEqual(readFileSync(target),readFileSync(join(archives,name)));
+ writeFileSync(join(archives,name),'invalid');
+ assert.notEqual(store.lastCopy(),at);
+ assert.equal(store.lastCopy(),'2022-02-03T00:00:00.000Z');
+});

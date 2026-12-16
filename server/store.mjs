@@ -1,5 +1,5 @@
 import {DatabaseSync} from 'node:sqlite';
-import {readFileSync,writeFileSync,existsSync,mkdirSync,renameSync,readdirSync,unlinkSync,copyFileSync,constants} from 'node:fs';
+import {readFileSync,writeFileSync,existsSync,mkdirSync,renameSync,readdirSync,unlinkSync,copyFileSync,statSync,constants} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {homedir} from 'node:os';
 import {randomBytes,createCipheriv,createDecipheriv,pbkdf2Sync} from 'node:crypto';
@@ -188,16 +188,49 @@ export function backup(){
  prune(dest,key);
  return now;
 }
+const verified=new Map();
+function validArchive(file,key){
+ try{
+   const info=statSync(file,{bigint:true});
+   const stamp=[info.ino,info.ctimeNs,info.mtimeNs,info.size].join(':');
+   const prev=verified.get(file);
+   if(prev?.stamp===stamp&&prev.key.equals(key))return true;
+   const parsed=JSON.parse(openCopy(readFileSync(file),key));
+   const data=parsed.format==='YarnOS31'?parsed.data:parsed;
+   if(!data.factory||!Array.isArray(data.users)||!Array.isArray(data.logs))return false;
+   verified.set(file,{stamp,key});return true;
+ }catch{return false}
+}
 export function lastCopy(){
  try{
- const filename=readdirSync(copies).filter(n=>/^YarnOS-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d\.\d{3}Z\.yos$/.test(n)).sort().at(-1);
- return filename?filename.slice(7,-4).replace(/T(..)-(..)-(..)/,'T$1:$2:$3'):null;
- }catch{return null}
+   const key=readFileSync(keyfile);
+   for(const name of readdirSync(copies).filter(n=>archivePattern.test(n)).sort().reverse()){
+     const at=name.slice(7,-4).replace(/T(..)-(..)-(..)/,'T$1:$2:$3');
+     if(Date.parse(at)<=Date.now()&&validArchive(join(copies,name),key))return at;
+   }
+ }catch{/* No verified backup for this workspace yet. */}
+ return null;
+}
+// A temporarily disconnected mirror must not suppress another attempt until tomorrow.
+export function retryMirror(){
+ const mirror=process.env.YARNOS_BACKUP_MIRROR_DIR;
+ if(!mirror||resolve(mirror)===copies)return;
+ const at=lastCopy();
+ if(!at)return;
+ const name='YarnOS-'+at.replaceAll(':','-')+'.yos';
+ const file=join(copies,name),target=join(mirror,name);
+ if(validArchive(target,readFileSync(keyfile)))return;
+ if(existsSync(target))throw Error('Invalid mirror archive. Preserve it and verify the drive.');
+ mkdirSync(mirror,{recursive:true,mode:0o700});
+ const temp=target+'.'+randomBytes(6).toString('hex')+'.tmp';
+ copyFileSync(file,temp,constants.COPYFILE_EXCL);
+ if(!readFileSync(temp).equals(readFileSync(file)))throw Error('Mirror verification failed');
+ renameSync(temp,target);
 }
 export function restore(file,keyPath){
  if(read().data)throw Error('Restore into an empty YARNOS_DATA folder. Existing records were not changed.');
  let body;
- if(file.endsWith('.yos'))body=openCopy(readFileSync(file),readFileSync(keyPath||keyfile));
+ if(file.toLowerCase().endsWith('.yos'))body=openCopy(readFileSync(file),readFileSync(keyPath||keyfile));
  else{
    const env=JSON.parse(readFileSync(file,'utf8'));
    const key=pbkdf2Sync(process.env.YARNOS_IMPORT_PASSWORD||'',Buffer.from(env.salt,'base64'),600000,32,'sha256');
@@ -222,11 +255,11 @@ export function prune(latest,key){
    const time=Date.parse(name.slice(7,-4).replace(/T(..)-(..)-(..)/,'T$1:$2:$3'));
    if(!Number.isFinite(time))continue;
    // Only count verified files belonging to this recovery key.
-   try{JSON.parse(openCopy(readFileSync(file),key))}catch{continue}
+   if(!validArchive(file,key))continue;
    const day=new Date(time+19800000).toISOString().slice(0,10),month=day.slice(0,7);
    const protect=days.size<daily&&!days.has(day)||months.size<monthly&&!months.has(month);
    days.add(day);months.add(month);
-   if(!protect&&file!==latest)unlinkSync(file);
+   if(!protect&&file!==latest){unlinkSync(file);verified.delete(file)}
  }
 }
 

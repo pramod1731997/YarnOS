@@ -2,7 +2,7 @@
 
 ## Start on Windows
 
-**Upgrading from 1.4 or 2.5** — Close the old preview. Copy the old project folder somewhere safe. Back up your records first. Put the updated project files at the previous project path. Keep the original Edge profile. Opening a nested YarnOS folder or switching from F5 to a different browser can make old preview records appear missing. Browser data sits outside the project files.
+**Upgrading from 1.4, 2.5 or 3.0** — Close the old preview. Copy the old project folder somewhere safe. Back up your records first. Put the updated project files at the previous project path. Keep the original Edge profile. Opening a nested YarnOS folder or switching from F5 to a different browser can make old preview records appear missing. Browser data sits outside the project files.
 
 | Goal | Steps | Storage |
 | --- | --- | --- |
@@ -112,6 +112,6 @@ Default retention keeps one verified daily copy for 30 distinct India dates and 
 
 ## Access and notifications
 
-The interactive session lasts 30 minutes. Managed staff browsers also receive a packing-only HttpOnly cookie valid for 30 days. Signing out locks the UI while encrypted pending drafts can still upload. Device revocation or disabling the account invalidates that credential. Keep the page open for immediate online events and periodic retries. Offline UI login is limited to 24 hours. Revocation takes effect at the server, so collect the device to block further offline use. After a restore sign in again online. Never share queue.key. Portable archives exclude sync credentials.
+The server session lasts 30 minutes. The interface locks after about 29 minutes. Managed staff browsers also receive a packing-only HttpOnly cookie valid for 30 days. Signing out locks the UI while encrypted pending drafts can still upload. Device revocation or disabling the account invalidates that credential. Keep the page open for immediate online events and periodic retries. Offline UI login is limited to 24 hours. Revocation takes effect at the server, so collect the device to block further offline use. After a restore sign in again online. Never share queue.key. Portable archives exclude sync credentials.
 
 Set YARNOS_ALERT_WEBHOOK_URL in the server environment only for a trusted HTTPS endpoint. Optionally set YARNOS_TELEGRAM_CHAT_ID and use the Telegram sendMessage endpoint with your bot token. Keep the URL out of Git, logs and screenshots. Use Alerts → Send test alert. Failure, overdue counts, low raw stock and rejected queue entries send operational codes. Test with a private receiver. Delivery needs network access and a running server. Check local alerts independently.
