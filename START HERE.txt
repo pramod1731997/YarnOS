@@ -1,4 +1,4 @@
-YarnOS 3.0   |   Windows quick start
+YarnOS 3.1   |   Windows quick start
 
 Existing VS Code setup
 Open the YarnOS folder containing README.md and press F5.
@@ -15,7 +15,7 @@ Begin in Factory > Yarn & rates > Machine floor > Workforce.
 Then use Purchases > Inventory > Issue to TFO > Weighing desk.
 
 README.md          Walkthrough and project structure
-docs/FACTORY.md    Multi-device access, backups and recovery
-docs/RULES.md      Payroll, labels, stock and acceptance trial
+docs/ADMIN_SETUP.md    Multi-device access, backups and recovery
+docs/OPERATOR_SOP.md      Payroll, labels, stock and acceptance trial
 
 Use test records until you have checked a full trial with your equipment.
