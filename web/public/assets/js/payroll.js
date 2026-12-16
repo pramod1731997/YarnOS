@@ -109,3 +109,27 @@ function processing(f,unit,from,to){
  const g=total(prod,r=>r.g),cost=total(Object.values(parts),n=>n),raw=total(prod,r=>r.value);
  return {...parts,g,cost,raw,per:g?Math.round(cost*1000/g):null,full:g?Math.round((cost+raw)*1000/g):null};
 }
+
+// Record a new void event and a linked replacement in one atomic operation.
+// Payments remain on their original references. Only the unpaid remainder moves.
+function reissue(f,e,x,record){
+ const old=rowsOf(f,'payrun').find(r=>r.id===x.ref);
+ insist(old&&e.note&&e.date>=old.date,'invalid');
+ for(let d=old.start;d<=old.end;d=plusDays(d,1))insist(!locked(f,d),'yearLock');
+ insist(!locked(f,old.date),'yearLock');
+ const adjustment=(x.adjustment?.startsWith('-')?-1:1)*rupees(x.adjustment?.replace(/^[+-]/,''),0);
+ const carried=old.value-dueFor(f,old);
+ const value=old.value+adjustment;
+ insist(Number.isSafeInteger(value)&&value>=carried,'overpaid');
+ const replacement='E'+String(f.ledger.length+2).padStart(6,'0');
+ const lines=old.lines.map(l=>({...l}));
+ const line=lines.find(l=>l.unit===old.unit);
+ insist(line&&line.earned+adjustment>=0,'overpaid');
+ line.earned+=adjustment;
+ Object.assign(e,{ref:old.id,worker:old.worker,unit:old.unit,adjustment,replacement,status:'VOIDED'});
+ const slip={...old,id:replacement,op:crypto.randomUUID(),at:e.at,actor:e.actor,date:e.date,
+   replaces:old.id,adjustment,carried,note:e.note,value,earned:old.earned+adjustment,lines};
+ f.ledger.push(e,slip);
+ return {...record(e.kind,old.id+' → '+replacement,undefined,undefined,
+   {ref:old.id,replacement,reason:e.note,adjustment}),id:e.id,replacement};
+}

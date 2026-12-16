@@ -119,7 +119,7 @@ root.addEventListener('submit',event=>{
   if(!form.dataset.action||busy)return;
   if(form.dataset.action==='pack'&&!standalone&&currentView?.entry&&pendingEntries().length&&navigator.onLine!==false)syncPending();
   if(form.dataset.action==='pack'&&form.elements.namedItem('batch')&&!form.elements.namedItem('batch').value&&!window.confirm(t('untagged')))return;
-  if(['payrun','settleBatch','closeBatch','resetSeries','finishYear','reopenYear','voidPack','payBalance','payVendor','payBill','ship','sale'].includes(form.dataset.action)&&!window.confirm(t('confirmPost')))return;
+  if(['voidSlip','steamLoss','payrun','settleBatch','closeBatch','resetSeries','finishYear','reopenYear','voidPack','payBalance','payVendor','payBill','ship','sale'].includes(form.dataset.action)&&!window.confirm(t('confirmPost')))return;
   run(form.dataset.action,Object.fromEntries(new FormData(form)));
 });
 root.addEventListener('click',event=>{

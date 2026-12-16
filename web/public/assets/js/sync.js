@@ -135,6 +135,7 @@ async function performTool(tool,id){
      if(item)printBlock(pendingSlip(item),true);
      return;
    }
+   if(tool==='alertTest')return say((await request('alertTest')).result);
    if(tool==='backupNow'){const r=await request('backupNow');if(r.result==='backupNow')return run('backup');return say(r.result)}
    if(tool==='sendNow'){await syncPending();if(!pendingEntries().length)await run('packing');return}
    if(tool==='download'||tool==='archive'){

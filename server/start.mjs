@@ -1,3 +1,4 @@
+import {notify,inspectAlerts} from './alerts.mjs';
 import {subscribe,publish} from './events.mjs';
 import {spawn} from 'node:child_process';
 import http from 'node:http';
@@ -49,15 +50,20 @@ async function api(req,res,x,ip){
  if(['login','setup'].includes(x.action)&&(!x.label?.trim()||!x.password||!x.login||!x.client))return deny(res);
  if(!['login','setup','init'].includes(x.action)&&!id)return json(res,{result:'expired'});
  if(id&&session.login!==x.as&&x.action!=='login'&&x.action!=='init')return json(res,{result:'expired'});
- if(x.action==='backupNow'){
+ if(['alertTest','backupNow'].includes(x.action)){
    const d=body,u=d.users.find(u=>u.login===session.login&&u.enabled);
    if(u?.role!=='owner'||!d.devices.some(v=>v.id===id&&v.state==='approved'))return deny(res);
+   if(x.action==='alertTest'){
+     void notify('test','',true).then(ok=>json(res,{result:ok?'alertSent':'alertFailed'}));return;
+   }
    return json(res,{result:x.action,lastCopy:backup()});
  }
  let saved=null;
  const localStorage={getItem(){},setItem(){},removeItem(){}};
  const {result,device}=await rules.runInNewContext({window:{localStorage},location:{protocol:'file:'},crypto:webcrypto,btoa,TextEncoder,authenticated:id,payload:x,working:draft(body),persist:data=>{saved=data}},{timeout:3000});
  if(saved)save(saved,revision);
+ if(silent&&result.result!=='pack')void notify('queue_rejected',result.result);
+ if(saved&&['move','buy','receive','issue','adjust','grade','ship','countWarp'].includes(x.action))inspectAlerts(saved.factory);
  if(result.result==='login'||result.result==='setup'){
    const sid=randomBytes(32).toString('hex');
    sessions.delete(token);sessions.set(sid,{id:device,login:x.login.trim().toLowerCase(),expires:Date.now()+30*60000});
@@ -68,7 +74,7 @@ async function api(req,res,x,ip){
      registerSync(device,digest(secret),Date.now()+30*86400000);
      res.appendHeader('Set-Cookie',syncName(login)+'='+secret+'; Path=/access/sync; HttpOnly; SameSite=Strict; Max-Age=2592000'+(tls?'; Secure':''));
    }
-   if(result.result==='setup')try{backup()}catch{console.warn('Backup failed. Check disk and permissions.')}
+   if(result.result==='setup')try{backup()}catch{void notify('backup_failed');console.warn('Backup failed. Check disk and permissions.')}
  }
  if(x.action==='logout'){sessions.delete(token);res.setHeader('Set-Cookie','yarnos=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict')}
  if(saved)publish(sessions,saved,x.action);
@@ -120,7 +126,8 @@ function nightly(){
  for(const [k,v] of sessions)if(v.expires<=Date.now())sessions.delete(k);
  const today=d=>new Date(d+19800000).toISOString().slice(0,10);
  const last=lastCopy();
- if(read().data&&(!last||today(Date.parse(last))<today(Date.now())))try{backup()}catch(err){console.error('Backup failed:',err.message)}
+ inspectAlerts(read().data?.factory);
+ if(read().data&&(!last||today(Date.parse(last))<today(Date.now())))try{backup()}catch(err){void notify('backup_failed');console.error('Backup failed:',err.message)}
 }
 nightly();setInterval(nightly,60000).unref();
 

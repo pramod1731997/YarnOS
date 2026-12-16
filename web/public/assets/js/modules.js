@@ -162,3 +162,16 @@ Object.assign(words,{
  scaleManual:['Manual weighing','हाथ से वजन भरें','वजन स्वतः भरा'],
  scaleReady:['Stable reading','स्थिर वजन','स्थिर वजन']
 });
+Object.assign(words,{
+ heatMove:['Move to heat-setting','हीट सेटिंग में भेजें','हीट सेटिंगला पाठवा'],
+ heatStage:['Heat-setting batch','हीट सेटिंग बैच','हीट सेटिंग बॅच'],
+ steamLoss:['Record steaming loss','भाप से घटा वजन दर्ज करें','वाफेमुळे घटलेले वजन नोंदवा'],
+ voidSlip:['Void and reissue payslip','वेतन पर्ची रद्द करके फिर जारी करें','वेतन पावती रद्द करून पुन्हा द्या'],
+ signedChange:['Adjustment ₹ (+ or −)','समायोजन ₹ (+ या −)','समायोजन ₹ (+ किंवा −)'],
+ voided:['VOIDED','रद्द','रद्द'],
+ carried:['Already paid','पहले दिया','आधी दिलेले'],
+ replacement:['Replacement slip','नई पर्ची','नवीन पावती'],
+ alertTest:['Send test alert','परीक्षण सूचना भेजें','चाचणी सूचना पाठवा'],
+ alertSent:['Test alert sent','परीक्षण सूचना भेजी गई','चाचणी सूचना पाठवली'],
+ alertFailed:['Check alert settings and connection','सूचना सेटिंग और कनेक्शन जाँचें','सूचना सेटिंग आणि जोडणी तपासा']
+});

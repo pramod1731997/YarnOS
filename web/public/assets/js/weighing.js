@@ -3,7 +3,7 @@ function packingPage(page,view,owner,f){
  const final=view.batches.filter(v=>v.final);
  const input='<div id="scaleRow"><button type="button" id="scaleButton" hidden>'+t('scaleConnect')+'</button><small id="scaleStatus" aria-live="polite">'+t('scaleManual')+'</small></div>'+when()+choose('station','station',opts.concat(final.map(b=>['exit:'+b.id,t('final')+' '+b.id+' · '+b.worker])))+
  num('cones','cones',15,1).replace('min="0"','min="1"')+num('gross','gross')+num('tare','tare')+
- '<div id="batchChoice"></div><div class="reading" id="netRead"></div>';
+ '<div id="heatChoice" class="wide"></div><div id="batchChoice"></div><div class="reading" id="netRead"></div>';
  const controls=owner?detail('series','<p>'+seriesOf(f)+'</p>'+formFor('resetSeries','',true,false))+
  formFor('voidPack',box('serial','scan')+box('note','note')):'';
  const recent=owner?livePacks(f).slice(-50):view.recent;
@@ -45,6 +45,9 @@ function packingPage(page,view,owner,f){
  for(const tile of shortcuts)tile.onclick=()=>{get('station').value=pool[tile.dataset.st].key;change()};
  function change(){
    const key=get('station').value,s=view.pool.find(r=>r.key===key);
+   const source=pool.find(i=>i.key===key);
+   const heated=(view.heat||[]).filter(h=>h.unit===source?.unit&&h.q===source?.spec.split('/')[0]);
+   el('heatChoice').innerHTML=heated.length?choose('heat','heatStage',heated.map(h=>[h.id,h.id+' · '+kg(h.left)+' kg']),'',true):'';
    const batchesHere=view.batches.filter(b=>!b.final&&b.worker===s?.worker);
    el('batchChoice').innerHTML=key.startsWith('exit:')?hid('batch',key.slice(5)):
     batchesHere.length?'<p>'+t('stationHint')+'</p>'+choose('batch','batch',[['',t('normal')],...batchesHere.map(b=>[b.id,b.date+' · '+b.worker])],'',false).replace('required','')+num('covered','covered','','0.001',true):'';

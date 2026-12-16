@@ -35,8 +35,8 @@ async function localRequest(input, serverDb, persist) {
   const login = input.login?.trim().toLowerCase();
   const device = db.devices.find(d=>d.id===sessionId && d.state==='approved');
   const user = db.users.find(u=>u.login===device?.login && u.enabled);
-  function record(result, subject='', actor=user?.login || login, name=device?.label || label) {
-    db.logs.unshift({actor,action:result,target:subject,device:name,deviceId:device?.id,at:new Date().toISOString()});
+  function record(result, subject='', actor=user?.login || login, name=device?.label || label, audit={}) {
+    db.logs.unshift({...audit,actor,action:result,target:subject,device:name,deviceId:device?.id,at:new Date().toISOString()});
     if(device) device.lastSeen=new Date().toISOString();
     if(persist)persist(db);else previewStore.setItem(storageKey,JSON.stringify(db));
     return {result};

@@ -51,7 +51,7 @@ function mountMill(page,data){
  const pay=(action,k)=>F(action,ref(billList(f,k))+V+N);
  const log=(...k)=>listEvents(f,k);
  const pair=(left,right)=>'<div class="workpair"><div>'+left+'</div><div>'+right+'</div></div>';
- const stockGrid=panel('inventory',grid(['unit','quality','raw','wip','finished'],[...b.stock.values()].map(s=>[s.unit,s.q,kg(s.raw),kg(s.wip),kg(s.finished)])));
+ const stockGrid=panel('inventory',grid(['unit','quality','raw','wip','heatStage','finished'],[...b.stock.values()].map(s=>[s.unit,s.q,kg(s.raw),kg(s.wip),kg(s.heat),kg(s.finished)])));
  let out='';
  switch(screen){
  case 'catalog':
@@ -66,7 +66,9 @@ function mountMill(page,data){
    }))))+dueGrid(f,'buy')+log('buy','payVendor','opening');break;
  case 'inventory':{
    const transit=[...b.transit.values()].filter(v=>v.left);
-   out=stockGrid+pair(F('issue',U+Q+G+N,true)+F('adjust',U+Q+choose('bucket','inventory',[['raw',t('raw')],['wip',t('wip')]])+G+R),
+   const heat=[...b.heat.values()].filter(h=>h.left);
+   out=stockGrid+pair(F('heatMove',U+Q+G+N),F('steamLoss',ref(heat.map(h=>[h.id,[h.id,h.unit,h.q,kg(h.left)].join(' · ')]))+G+R))+
+    panel('heatStage',grid(['ref','unit','quality','weight'],heat.map(h=>[h.id,h.unit,h.q,kg(h.left)])))+log('heatMove','steamLoss')+pair(F('issue',U+Q+G+N,true)+F('adjust',U+Q+choose('bucket','inventory',[['raw',t('raw')],['wip',t('wip')]])+G+R),
     F('move',U+choose('to','to',f.units.map(u=>u.code))+Q+G+N)+F('receive',ref(transit.map(r=>[r.id,r.id+' → '+r.to+' '+r.q+' · '+kg(r.left)]))+G+N)+
     F('allocate',serial+C+R)+F('sale',serial+C+name+num('kg','kg','','0.001',true)+V+N))+
     panel('inTransit',grid(['ref','unit','to','quality','kg'],transit.map(r=>[r.id,r.unit,r.to,r.q,kg(r.left)])))+
@@ -88,6 +90,8 @@ function mountMill(page,data){
     F('absence',W+N)+F('advance',W+V+N)+pay('payBalance','payrun')+
     F('settleBatch',choose('worker','worker',opts(d.people.filter(p=>p.status==='staffLeft')))+M+S+choose('spec','twist',[...new Set(by('rate').map(r=>r.spec))])+G+R)+
     F('closeBatch',W+ref(batches(f).filter(r=>!r.closed).map(r=>[r.id,r.worker+' · '+r.date+' · '+kg(r.g)+' kg '+(r.spec||'')]))+R))+
+    F('voidSlip',ref(slips.map(r=>[r.id,[r.id,r.name,r.end,cash(r.value)].join(' · ')]))+box('adjustment','signedChange','number','',false,'step="0.01"')+R)+
+    panel('voided',grid(['ref','replacement','signedChange','note','username','date'],by('voidSlip').map(r=>[r.ref,r.replacement,cash(r.adjustment),r.note,r.actor,r.date])))+
     panel('payslip',grid(['ref','name','toDate','due','wages','recovery','paidNet','balance'],slips.map(r=>[r.id,r.name,r.end,r.due,cash(r.earned),cash(r.recovery),cash(r.value),cash(dueFor(f,r))]),'print',slips.map(r=>r.id)))+
     panel('batch',grid(['worker','date','twist','kg','covered','difference'],batches(f).map(r=>[r.worker,r.date,r.spec||t('staffChange'),kg(r.g),kg(r.used),kg(r.used-r.g)+(r.closed?' ✓':'')])))+
     panel('advance',grid(['worker','balance'],d.people.map(p=>[p.name,cash(advanceLeft(f,p.id))])))+log('absence','advance','payBalance','settleBatch','closeBatch');break
@@ -104,7 +108,7 @@ function mountMill(page,data){
     F('finishJob',ref(active.map(j=>[j.id,j.mid+' · '+j.side+' · '+j.note]))+num('minutes','minutes','',1)+moneyBox('value','value',0)+R,true))+
     panel('repairJob',grid(['machines','motor','date','note','next'],active.map(r=>[r.mid,r.side,r.date,r.note,r.next])))+log('repairJob','finishJob');break
  }
- case 'alerts':out=notices(f,data);break;
+ case 'alerts':out=notices(f,data)+(standalone?'':quickButton('alertTest',''));break;
  case 'reports':out=reportsPage(f);break;
  case 'backup':out=backupPanel(data);break;
  }
@@ -123,6 +127,7 @@ function mountMill(page,data){
 }
 function slipHTML(q){
  return '<div class="slip"><h2>YarnOS · '+t('payslip')+' '+E(q.id||'')+'</h2><h3>'+E(q.name)+' · '+q.worker+'</h3><p>'+q.start+' — '+q.end+' · '+t('due')+' '+q.due+'</p>'+
+ (q.replaces?'<p>'+t('replacement')+' '+E(q.replaces)+' · '+t('signedChange')+' '+cash(q.adjustment)+' · '+E(q.note)+' · '+t('carried')+' '+cash(q.carried)+'</p>':'')+
  grid(['unit','staffFixed','staffEngineer','staffKg','cut','wages'],q.lines.map(l=>[l.unit,cash(l.fixed),cash(l.engineer),cash(l.piece),cash(l.absenceCost),cash(l.earned)]))+
  grid(['twist','kg','rate','wages'],q.details.map(l=>[l.spec,kg(l.g),cash(l.rate),cash(l.wage)]))+
  '<p>'+t('covered')+' '+kg(total(q.lines,r=>r.covered))+' · '+t('final')+' '+kg(total(q.lines,r=>r.approved))+' kg</p>'+

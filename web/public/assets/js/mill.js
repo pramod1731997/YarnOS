@@ -1,7 +1,11 @@
 // Shared domain layer. All stored weights are grams and amounts are paise.
-const millActions=['grade','rate','vendor','buy','payVendor','move','receive','issue','pack','resetSeries','allocate','ship','returnKg','consume','countWarp','absence','advance','settleBatch','closeBatch','payrun','payBalance','expense','electric','repairJob','finishJob','payBill','adjust','materials','sale','voidPack','labelPrint','opening','finishYear','reopenYear'];
+const millActions=['voidSlip','heatMove','steamLoss','grade','rate','vendor','buy','payVendor','move','receive','issue','pack','resetSeries','allocate','ship','returnKg','consume','countWarp','absence','advance','settleBatch','closeBatch','payrun','payBalance','expense','electric','repairJob','finishJob','payBill','adjust','materials','sale','voidPack','labelPrint','opening','finishYear','reopenYear'];
 const ledger=f=>f.ledger||[];
-const rowsOf=(f,kind)=>ledger(f).filter(r=>r.kind===kind);
+const isVoided=(f,id)=>ledger(f).some(e=>e.kind==='voidSlip'&&e.ref===id);
+function rowsOf(f,kind){
+ const entries=ledger(f).filter(r=>r.kind===kind);
+ return kind==='payrun'?entries.filter(r=>!isVoided(f,r.id)):entries;
+}
 const total=(a,fn)=>a.reduce((s,v)=>s+fn(v),0);
 const kg=g=>(g/1000).toFixed(3);
 const cash=p=>'₹'+(p/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -40,8 +44,8 @@ function livePacks(f){
  return rowsOf(f,'pack').filter(c=>!dead.has(c.serial));
 }
 function books(f){
- const stock=new Map(),transit=new Map(),packed=new Map(),warps=new Map(),lots=new Map();
- const slot=(u,q)=>{const k=u+'|'+q;if(!stock.has(k))stock.set(k,{unit:u,q,raw:0,wip:0,finished:0,rawValue:0,wipValue:0});return stock.get(k)};
+ const heat=new Map(),stock=new Map(),transit=new Map(),packed=new Map(),warps=new Map(),lots=new Map();
+ const slot=(u,q)=>{const k=u+'|'+q;if(!stock.has(k))stock.set(k,{unit:u,q,raw:0,wip:0,heat:0,finished:0,rawValue:0,wipValue:0});return stock.get(k)};
  const warp=(machine,q)=>{const k=machine+'|'+q;if(!warps.has(k))warps.set(k,{machine,q,grams:0});return warps.get(k)};
  for(const e of ledger(f)){
    const s=e.unit&&e.q?slot(e.unit,e.q):null;
@@ -56,11 +60,21 @@ function books(f){
      if(e.kind==='move')transit.set(e.id,{...e,left:e.g});
      if(e.kind==='issue'){s.wip+=e.g;s.wipValue+=e.value}
      break;
+    case 'heatMove':
+     s.wip-=e.g;s.wipValue-=e.value;s.heat+=e.g;
+     heat.set(e.id,{...e,left:e.g});break;
+    case 'steamLoss':{
+     const h=heat.get(e.ref);h.left-=e.g;h.value-=e.value;s.heat-=e.g;break
+    }
     case 'pack':
-     s.wip-=e.g;s.wipValue-=e.value;s.finished+=e.g;
+     if(e.heat){const h=heat.get(e.heat);h.left-=e.g;h.value-=e.value;s.heat-=e.g}
+     else{s.wip-=e.g;s.wipValue-=e.value}
+     s.finished+=e.g;
      packed.set(e.serial,{...e,left:e.g});break;
     case 'voidPack':
-     s.wip+=e.g;s.wipValue+=e.value;s.finished-=e.g;packed.delete(e.serial);break;
+     if(e.heat){const h=heat.get(e.heat);h.left+=e.g;h.value+=e.value;s.heat+=e.g}
+     else{s.wip+=e.g;s.wipValue+=e.value}
+     s.finished-=e.g;packed.delete(e.serial);break;
     case 'sale':case 'ship':
      s.finished-=e.g;packed.get(e.serial).left-=e.g;
      if(e.kind==='ship'){lots.set(e.id,{...e,left:e.g});warp(e.warp,e.q).grams+=e.g}break;
@@ -80,9 +94,9 @@ function books(f){
     }
    }
  }
- return {stock,transit,packed,warps,lots,slot,warp};
+ return {heat,stock,transit,packed,warps,lots,slot,warp};
 }
-const dueFor=(f,b)=>b.value-total(ledger(f).filter(e=>['payVendor','payBill','payBalance'].includes(e.kind)&&e.ref===b.id),e=>e.value);
+const dueFor=(f,b)=>b.kind==='payrun'&&isVoided(f,b.id)?0:b.value-(b.carried||0)-total(ledger(f).filter(e=>['payVendor','payBill','payBalance'].includes(e.kind)&&e.ref===b.id),e=>e.value);
 const seriesOf=f=>rowsOf(f,'resetSeries').at(-1)?.month||rowsOf(f,'pack')[0]?.series||staffToday().slice(0,7);
 function stations(f,user){
  const items=[],d=staffData(f);
@@ -115,7 +129,9 @@ function batches(f){
 function entryView(f,user){
  const pool=stations(f,user);
  const list=batches(f).filter(b=>!b.closed&&b.g>0&&(user.role==='owner'||(!b.final&&pool.some(s=>s.worker===b.worker))));
- return {pool,batches:list.map(({worker,id,date,final})=>({worker,id,date,final})),
+ const heat=[...books(f).heat.values()].filter(h=>h.left&&pool.some(s=>s.unit===h.unit&&s.spec.split('/')[0]===h.q)||h.left&&user.role==='owner')
+  .map(({id,unit,q,left})=>({id,unit,q,left}));
+ return {pool,heat,batches:list.map(({worker,id,date,final})=>({worker,id,date,final})),
    recent:livePacks(f).filter(r=>r.actor===user.login&&r.unit===user.unit).slice(-10).map(receipt)};
 }
 const receipt=({date,serial,spec,cones,gross,g,op})=>({date,serial,spec,cones,gross,g,op});
@@ -146,6 +162,14 @@ function postMill(db,x,user,record){
  }
  if(x.note)e.note=clean(x.note,200);
  switch(kind){
+ case 'voidSlip':return reissue(f,e,x,record);
+ case 'heatMove':
+   unit();quality();e.g=scaled(x.kg);e.value=stockCost(b.slot(e.unit,e.q),'wip');break;
+ case 'steamLoss':{
+   const h=b.heat.get(ref('heatMove').id);
+   unit(h.unit);quality(h.q);e.g=scaled(x.kg);
+   insist(e.g<=h.left&&e.note,'invalid');e.value=portion(h.value,e.g,h.left);break;
+ }
  case 'grade':
    e.q=clean(x.q,12).toUpperCase();insist(/^[A-Z0-9_]+$/.test(e.q)&&!gradeOf(f,e.q),'conflict');
    e.name=clean(x.name);e.tube=scaled(x.tube,3,0,5000);e.low=scaled(x.low||0,3,0);break;
@@ -187,12 +211,16 @@ function postMill(db,x,user,record){
    Object.assign(e,{worker:s.worker,colour:s.colour,mid:s.mid,side:s.side,spec:s.spec,tube:s.tube});
    e.cones=scaled(x.cones,0,1,9999);e.gross=scaled(x.gross);e.tare=scaled(x.tare,3,0);
    e.g=e.gross-e.tare-e.cones*e.tube;insist(e.g>0,'badNet');
-   e.value=stockCost(b.slot(e.unit,e.q),'wip');
+   if(x.heat){
+     const h=b.heat.get(x.heat);
+     insist(h&&h.unit===e.unit&&h.q===e.q&&date>=h.date&&e.g<=h.left,'shortStock');
+     e.heat=h.id;e.value=portion(h.value,e.g,h.left);
+   }else e.value=stockCost(b.slot(e.unit,e.q),'wip');
    // A delayed helper entry may arrive after another device issued or packed yarn.
    // The balance must cover it on the packing date and on every later date.
-   const history=a.filter(r=>r.unit===e.unit&&r.q===e.q&&
-    (['issue','pack','voidPack'].includes(r.kind)||(r.kind==='adjust'&&r.bucket==='wip')));
-   if(history.some(r=>r.date>date)){
+   const history=a.filter(r=>r.unit===e.unit&&r.q===e.q&&!r.heat&&
+    (['issue','pack','voidPack','heatMove'].includes(r.kind)||(r.kind==='adjust'&&r.bucket==='wip')));
+   if(!e.heat&&history.some(r=>r.date>date)){
      const delta=new Map();for(const h of history){
        delta.set(h.date,(delta.get(h.date)||0)+(['issue','voidPack'].includes(h.kind)?h.g:-h.g));
      }
@@ -226,7 +254,7 @@ function postMill(db,x,user,record){
    if(kind==='allocate'){insist(!locked(f,c.date)&&e.note,'yearLock');e.previous=ownerOf(f,c);company();break}
    if(kind==='voidPack'){
      insist(e.note&&!payLocked(f,c.worker,c.date)&&!locked(f,c.date)&&!a.some(r=>r.serial===c.serial&&['ship','sale'].includes(r.kind)),'paidLock');
-     e.value=c.value;e.g=c.g;break
+     e.value=c.value;e.g=c.g;if(c.heat)e.heat=c.heat;break
    }
    company();e.g=x.kg?scaled(x.kg):c.left;insist(e.g>0&&e.g<=c.left,'badScan');
    if(kind==='ship'){e.warp=clean(x.warp).toUpperCase();e.cones=e.g===c.g?c.cones:null;e.gross=e.g===c.g?c.gross:null}
@@ -272,9 +300,10 @@ function postMill(db,x,user,record){
  default:payEntry(f,e,x,person);
  }
  if(e.serial&&['ship','sale','returnKg'].includes(kind))insist(!a.some(r=>r.serial===e.serial&&['ship','sale','returnKg'].includes(r.kind)&&r.date>date),'stockOrder');
- if(e.unit&&e.q&&['buy','opening','move','issue','receive','adjust','voidPack'].includes(kind))
-   insist(!a.some(r=>r.unit===e.unit&&r.q===e.q&&r.date>date&&['buy','opening','move','issue','receive','pack','adjust','voidPack'].includes(r.kind)),'stockOrder');
+ if(e.unit&&e.q&&['buy','opening','move','issue','receive','adjust','voidPack','heatMove','steamLoss'].includes(kind))
+   insist(!a.some(r=>r.unit===e.unit&&r.q===e.q&&r.date>date&&['buy','opening','move','issue','receive','pack','adjust','voidPack','heatMove','steamLoss'].includes(r.kind)),'stockOrder');
  if(e.warp)insist(!a.some(r=>r.warp===e.warp&&r.q===e.q&&r.date>date),'stockOrder');
+ if(e.heat)insist(!a.some(r=>(r.heat===e.heat||r.ref===e.heat)&&r.date>date),'stockOrder');
  f.ledger??=[];f.ledger.push(e);
  return {...record(kind,e.serial||e.id),id:e.id,reprint:e.reprint,receipt:kind==='pack'?receipt(e):undefined};
  }catch(err){if(err.rule)return {result:err.rule};throw err}
