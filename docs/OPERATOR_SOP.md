@@ -12,7 +12,7 @@
 8. **Weighing desk** — Select the displayed motor and worker colour. Use both motors only when the worker, quality, twist and direction match. The default is 15 cones. Enter actual gross and empty carton kg. At 16.000 kg gross, 0.700 kg tare and 15 tubes of 0.020 kg each, expect **15.000 kg net**. Print the label from Latest cartons after saving.
 9. **Inventory** — Allocate a finished carton to one company at any point while the year is open. A carton can contain input from multiple purchasing companies. Allocation never adjusts supplier purchases or payroll. Reallocate using the serial and reason. Unassigned production appears separately.
 10. **Warping** — Scan the barcode, confirm the receiving machine and consuming company, then submit. Blank kg sends the full remaining carton. Use a dispatch reference for a partial return. Record usage and verify actual balance by machine and quality near the last Friday. Use the actual count date and intended month.
-11. **Payroll, Unit costs, Maintenance, Reports and Alerts** — See [Operating rules](docs/RULES.md). Compare a full trial period with the paper registers before relying on a payslip.
+11. **Payroll, Unit costs, Maintenance, Reports and Alerts** — See [Operating rules](../docs/RULES.md). Compare a full trial period with the paper registers before relying on a payslip.
 
 ## Page guide
 

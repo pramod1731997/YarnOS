@@ -18,7 +18,17 @@ const html=readText('YarnOS.html');
 const allowed=new Set(['sw.js','manifest.webmanifest','icon.svg',...Array.from(html.matchAll(/(?:src|href)="([^"]+)"/g),m=>m[1])]);
 const scripts=['database','language','auth','factory','workers','mill','payroll'];
 const code=scripts.map(n=>readText('assets/js/'+n+'.js')).join('\n');
-const rules=new vm.Script(code+'\nsessionId=authenticated;localRequest(payload,working,persist).then(result=>({result,device:sessionId}))');
+// Requests are serialized below. Reuse one trusted domain context so each ledger
+// entry does not keep a separate VM, earlier workspace and request credentials alive.
+const localStorage={getItem(){},setItem(){},removeItem(){}};
+const runtime=vm.createContext({window:{localStorage},location:{protocol:'file:'},crypto:webcrypto,btoa,TextEncoder});
+new vm.Script(code).runInContext(runtime,{timeout:3000});
+const rules=new vm.Script('sessionId=authenticated;localRequest(payload,working,persist).then(result=>({result,device:sessionId}))');
+async function evaluate(id,x,body,persist){
+ Object.assign(runtime,{authenticated:id,payload:x,working:draft(body),persist});
+ try{return await rules.runInContext(runtime,{timeout:3000})}
+ finally{Object.assign(runtime,{authenticated:null,payload:null,working:null,persist:null})}
+}
 const sessions=new Map(),limits=new Map();
 const setupPath=join(home,'setup.txt');
 if(!read().data&&!existsSync(setupPath))writeFileSync(setupPath,randomBytes(12).toString('hex'),{mode:0o600});
@@ -64,8 +74,7 @@ async function api(req,res,x,ip){
    return json(res,{result:x.action,lastCopy:backup()});
  }
  let saved=null;
- const localStorage={getItem(){},setItem(){},removeItem(){}};
- const {result,device}=await rules.runInNewContext({window:{localStorage},location:{protocol:'file:'},crypto:webcrypto,btoa,TextEncoder,authenticated:id,payload:x,working:draft(body),persist:data=>{saved=data}},{timeout:3000});
+ const {result,device}=await evaluate(id,x,body,data=>{saved=data});
  if(saved)save(saved,revision);
  if(silent&&result.result!=='pack')void notify('queue_rejected',result.result);
  if(saved&&['move','buy','receive','issue','adjust','grade','ship','countWarp'].includes(x.action))inspectAlerts(saved.factory);

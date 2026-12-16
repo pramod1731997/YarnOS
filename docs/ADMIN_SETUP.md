@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Open the earlier preview data or try the screens | Open the folder containing this README in VS Code. Start **YarnOS · Single device** with F5. You can also open web/public/YarnOS.html directly for a separate test. | Local browser profile |
 | Run a shared database on one Windows PC | Use Node.js 24. Double-click **Start-YarnOS.cmd** or choose **YarnOS · Shared server** in VS Code. Keep the window open. Browse to http://127.0.0.1:8787 and enter the first owner setup key printed in the terminal. | %USERPROFILE%\YarnOS-data\mill.sqlite |
-| Let staff use company devices | Read [Factory Wi-Fi and recovery](docs/FACTORY.md). Configure a private address and a trusted TLS certificate. Use Start-Factory-LAN.cmd after first owner setup. | Same server plus a device-local queue |
+| Let staff use company devices | Read [Factory Wi-Fi and recovery](#automatic-windows-lan-setup). Configure a private address and a trusted TLS certificate. Use Start-Factory-LAN.cmd after first owner setup. | Same server plus a device-local queue |
 
 **Choose one source of records.** Browser mode and server mode are separate. To move old records into an empty server, first export an encrypted backup in the single-device Backup tab. Use Import-Offline.ps1 as described in the factory guide *before* creating a new server owner. Keep a copy of the export. A plain project ZIP does not contain your business data.
 
@@ -96,7 +96,7 @@ Verify staff, carton counts, supplier dues, payroll, last transactions and activ
 
 ## Automatic Windows LAN setup
 
-Use the same Windows account as the server. Assign a static private IPv4 address on a **Private** network and install OpenSSL 3 for this one-time certificate step. It is independent of the Node runtime. In elevated Windows PowerShell run the following, substituting your own IP. An optional -HostName must resolve locally to that address.
+Use the same Windows account as the server. Assign a static private IPv4 address on a **Private** network and run PowerShell 7.2+ with Windows PKI commands. Older PowerShell versions use OpenSSL 3 for this one-time certificate step. It is independent of the Node runtime. In elevated Windows PowerShell run the following, substituting your own IP. An optional -HostName must resolve locally to that address.
 
 ```powershell
 .\Setup-Factory-LAN.ps1 -Address 192.168.1.20

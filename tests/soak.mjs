@@ -16,7 +16,11 @@ test('sustained packing, session expiry, replay, backups and durable receipts',a
  const env={...process.env,YARNOS_DATA:root,YARNOS_PORT:String(port),YARNOS_BACKUPS:join(root,'backups'),
    YARNOS_HOST:'127.0.0.1',YARNOS_CERT:'',YARNOS_KEY:'',YARNOS_ALERT_WEBHOOK_URL:'',YARNOS_BACKUP_MIRROR_DIR:''};
  const address='http://127.0.0.1:'+port;
- const child=spawn(process.execPath,['server/start.mjs'],{env,stdio:['ignore','pipe','inherit']});
+ // Count live VM contexts inside the child without touching the production service.
+ const probe="import {getHeapStatistics as stats} from 'node:v8';setInterval(()=>process.send({contexts:stats().number_of_native_contexts,heap:stats().used_heap_size}),500).unref()";
+ const child=spawn(process.execPath,['--import','data:text/javascript,'+encodeURIComponent(probe),'server/start.mjs'],{env,stdio:['ignore','pipe','inherit','ipc']});
+ let contexts=0,peakHeap=0;
+ child.on('message',v=>{contexts=Math.max(contexts,v.contexts);peakHeap=Math.max(peakHeap,v.heap)});
  function client(as){
    let cookie='',client=randomUUID();
    return async(action,args={},expected=action,silent=false)=>{
@@ -70,12 +74,13 @@ test('sustained packing, session expiry, replay, backups and durable receipts',a
      if(age-last>=300){
        verify(db);last=age;
        const r=execFileSync(process.execPath,['server/start.mjs','backup'],{env,encoding:'utf8'});
-       console.log(JSON.stringify({count:i,elapsed:age,verifiedExpiry,backup:r.trim()}));
+       console.log(JSON.stringify({count:i,elapsed:age,verifiedExpiry,contexts,peakHeap,backup:r.trim()}));
      }
-     await delay(duration>5?400:20);
+     await delay(duration>5?290:20);
    }while(Date.now()-start<duration*1000);
    if(duration>1803)assert(verifiedExpiry);
    verify(db);
+   assert(contexts>0&&contexts<10,'VM context leak: '+contexts);
    await own('login',user);
    await own('revoke',{target:profile.me.device});
    await staff('pack',{date,station,gross:'16',tare:'0.7',cones:'15'},'expired',true);
@@ -86,7 +91,7 @@ test('sustained packing, session expiry, replay, backups and durable receipts',a
    const copy=new DatabaseSync(join(restored,'mill.sqlite'),{readOnly:true});
    verify(copy);copy.close();
    times.sort((a,b)=>a-b);
-   console.log(JSON.stringify({count:i,verifiedExpiry,seconds:(Date.now()-start)/1000,p50:times[Math.floor(i*.5)],p95:times[Math.floor(i*.95)],p99:times[Math.floor(i*.99)],max:times.at(-1)}));
+   console.log(JSON.stringify({count:i,verifiedExpiry,contexts,peakHeap,seconds:(Date.now()-start)/1000,p50:times[Math.floor(i*.5)],p95:times[Math.floor(i*.95)],p99:times[Math.floor(i*.99)],max:times.at(-1)}));
  }finally{
    db?.close();child.kill();if(child.exitCode===null)await once(child,'exit');rmSync(root,{recursive:true,force:true});
  }
