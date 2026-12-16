@@ -2,12 +2,18 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const nodes={},get=id=>nodes[id]??={value:'',setAttribute(){},insertAdjacentHTML(where,h){this.innerHTML=h+this.innerHTML},scrollIntoView(){},classList:{add(){},remove(){},toggle(){},contains(){}},addEventListener(){},querySelector(k){return get(k)},querySelectorAll(){return []},closest(){return get('form')},elements:{namedItem:get,start:getStart()},parentElement:{after(){}},form:{elements:{start:{}}}};
 function getStart(){return {}}
 const storage={getItem(k){return this[k]||null},setItem(k,v){this[k]=v},removeItem(k){delete this[k]}};
-const ctx=vm.createContext({assert,console,crypto,btoa,atob,TextEncoder,TextDecoder,window:{scrollTo(){},addEventListener(){},localStorage:storage},document:{createElement(){return {}},getElementById:get,body:get('body'),documentElement:{}},location:{protocol:'file:',pathname:'/'},navigator:{},setTimeout(){},clearTimeout(){},AbortSignal});
+const errors=[];
+const ctx=vm.createContext({assert,errors,console:{...console,error:(...msg)=>errors.push(msg.join(' '))},crypto,btoa,atob,TextEncoder,TextDecoder,window:{scrollTo(){},addEventListener(){},localStorage:storage},document:{createElement(){return {}},getElementById:get,body:get('body'),documentElement:{}},location:{protocol:'file:',pathname:'/'},navigator:{},setTimeout(){},clearTimeout(){},AbortSignal});
 const base='web/public/';
-for(const r of fs.readFileSync(base+'YarnOS.html','utf8').matchAll(/src="(assets\/js\/.+?)"/g))vm.runInContext(fs.readFileSync(base+r[1],'utf8').trimEnd().replace(/run\('retry'\);$/,''),ctx,{filename:r[1]});
+let startup;
+for(const r of fs.readFileSync(base+'YarnOS.html','utf8').matchAll(/src="(assets\/js\/.+?)"/g))startup=vm.runInContext(fs.readFileSync(base+r[1],'utf8').trimEnd(),ctx,{filename:r[1]});
+ctx.startup=startup;
 ctx.fixture=process.argv[2]?JSON.parse(fs.readFileSync(process.argv[2],'utf8')):null;
 ctx.write=(k,html)=>{if(process.env.YARNOS_HTML)fs.writeFileSync(process.env.YARNOS_HTML+'/'+k+'.html',html)};
 vm.runInContext(String.raw`(async()=>{
+ await startup;
+ assert(setup&&root.innerHTML.includes('data-action="setup"'));
+ assert(root.innerHTML.includes('3.1'));
  const login={login:'owner',password:'account-1234',label:'Desktop'};
  await run('setup',login);
  assert.equal(screen,'centre');assert(currentView.me.login==='owner');
@@ -44,5 +50,6 @@ vm.runInContext(String.raw`(async()=>{
  assert.equal(fyOf('2027-03-31'),2026);
  assert.equal(fyOf('2027-04-01'),2027);
  await run('logout');
+ assert.equal(errors.length,0,errors.join(' '));
  console.log('PASS page templates, 3 languages, local owner setup, password backup and calendar boundaries');
 })()`,ctx)

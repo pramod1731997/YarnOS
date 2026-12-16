@@ -5,7 +5,15 @@ import {mkdtempSync,readFileSync,readdirSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {once} from 'node:events';
 import {createServer} from 'node:http';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,randomBytes,publicEncrypt,createPublicKey,createCipheriv} from 'node:crypto';
+function envelope(input,publicKey){
+ const secret=randomBytes(32),iv=randomBytes(12);
+ const cipher=createCipheriv('aes-256-gcm',secret,iv);
+ cipher.setAAD(Buffer.from(input.op));
+ const payload=Buffer.concat([iv,cipher.update(JSON.stringify({input})),cipher.final(),cipher.getAuthTag()]);
+ const key=createPublicKey({key:publicKey,format:'jwk'});
+ return {id:input.op,payload:payload.toString('base64'),wrapped:publicEncrypt({key,oaepHash:'sha256'},secret).toString('base64')};
+}
 const root=mkdtempSync(join(tmpdir(),'yos-test-')),port=20000+Math.floor(Math.random()*20000),address=(process.env.TEST_TLS?'https':'http')+'://127.0.0.1:'+port;
 const deliveries=[];
 const hook=createServer(async(req,res)=>{
@@ -106,16 +114,20 @@ try{
  const ht=await own('heatMove',{date:'2026-11-02',unit,q,kg:'20'});
  await own('steamLoss',{date:'2026-11-02',ref:ht.id,kg:'0.5',note:'Steam'});
  const steam={...entry,heat:ht.id,batch:'',covered:'',op:randomUUID()};
- const tagged=await helper('pack',steam,'pack',true);
+ const encrypted=envelope({...steam,action:'pack',as:'helper',client:helper.client,language:'en'},data.publicKey);
+ await helper('pack',{...encrypted,id:randomUUID()},'unlockRequired',true);
+ await helper('pack',{...encrypted,client:randomUUID()},'expired',true);
+ const tagged=await helper('pack',encrypted,'pack',true);
+ assert.equal((await helper('pack',encrypted,'pack',true)).receipt.serial,tagged.receipt.serial);
  assert.equal(tagged.receipt.g,15000);
  assert.equal((await helper('view')).entry.heat[0].left,4500);
  await helper('pack',{...steam,op:randomUUID()},'shortStock',true);
  await own('voidPack',{date:'2026-11-02',serial:tagged.receipt.serial,note:'Test'});
  assert.equal((await helper('view')).entry.heat[0].left,19500);
  await own('revoke',{target:data.me.device});
- await helper('pack',steam,'expired',true);
+ await helper('pack',encrypted,'expired',true);
  await own('approve',{target:data.me.device});
- await helper('pack',steam,'expired',true);
+ await helper('pack',encrypted,'expired',true);
  await helper('login',{login:'helper',password:pwd,label:'Tablet'});
  await helper('pack',entry,'pack',true);
  const serial=first.serial,warp='Warp 01',day={date:'2026-11-03'};
@@ -146,8 +158,11 @@ try{
  await own('payBalance',{ref:slip.id,value:'0.01'},'overpaid');
  await own('payBalance',{ref:correction.replacement,value:'1.26'},'overpaid');
  await own('payBalance',{ref:correction.replacement,value:'1.25'});
+ const reduction=await own('voidSlip',{ref:piece.id,adjustment:'-0.01',note:'Rounding'});
  const ownerData=await own('view');
- const audit=ownerData.logs.find(l=>l.action==='voidSlip');
+ assert.equal(ownerData.factory.ledger.find(e=>e.id===reduction.replacement).value,9230);
+ assert(!JSON.stringify(ownerData).includes('sync_hash'));
+ const audit=ownerData.logs.find(l=>l.action==='voidSlip'&&l.ref===slip.id);
  assert.equal(audit.actor,'owner');assert.equal(audit.reason,'Approved correction');
  assert.equal(audit.ref,slip.id);assert.equal(audit.replacement,correction.replacement);assert(Date.parse(audit.at));
  assert(deliveries.some(d=>d.code==='low_raw'));assert(deliveries.some(d=>d.code==='queue_rejected'));
