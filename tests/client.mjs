@@ -18,7 +18,7 @@ test('service worker contains all local dependencies and never caches API reques
  vm.runInContext(read('sw.js'),sw);
  const files=JSON.parse(vm.runInContext('JSON.stringify(files)',sw));
  assert.equal(files.length,new Set(files).size);
- assert.match(vm.runInContext('cacheName',sw),/^yarnos-release-40-/);
+ assert.match(vm.runInContext('cacheName',sw),/^yarnos-release-41-/);
  for(const [,path] of html.matchAll(/(?:href|src)="([^"]+)"/g))assert(files.includes('/'+path),path);
  for(const path of files.filter(v=>v!=='/'))assert(read(path.slice(1)).length);
  for(const path of ['/api/events','/access','/access/sync'])handled.fetch({request:{method:'GET',url:'https://unit.test'+path},respondWith(){assert.fail('API cached')}});
@@ -101,5 +101,33 @@ test('shared motors, packing by date, voids, cover, weekly readings and filtered
    assert.equal(d.cover[0].days,3);assert(d.cover[0].low);
    flowQ='Q2';assert.equal(overviewData(f,today,date).g,0);
    flowUnit='U02';assert.equal(overviewData(f,today,date).machines.length,0);resetOverview();
+ })()`)
+});
+test('rate amendment is scoped to unpaid cartons and preserves the next date',()=>{
+ run(`(()=>{
+ const f=initialFactory(),spec='CR82/1400/Z',q='CR82',unit='U01';
+ const rate={kind:'rate',spec,q,id:'E1',date:'2026-10-01',rate:800};
+ const cart={kind:'pack',date:'2026-10-05',id:'E2',unit,q,spec,serial:'1',g:18300,payG:8300,wage:6640,rate:800,value:1,worker:'W1'};
+ f.ledger=[rate,cart,{...rate,id:'E3',date:'2026-10-16',rate:1000},{...cart,id:'E4',serial:'2',date:'2026-10-17',rate:1000,wage:8300}];
+ const input={action:'rateEdit',date:rate.date,spec,ref:'E1',rate:'9',basis:'4',confirmed:'830',op:crypto.randomUUID(),note:'Original mistake'};
+ const save=x=>postMill({factory:f},x,{login:'owner',role:'owner'},k=>({result:k})).result;
+ assert.equal(save({...input,basis:'3'}),'rateRefresh');
+ assert.equal(save({...input,confirmed:'0'}),'rateRefresh');
+ assert.equal(save(input),'rateEdit');
+ assert.equal(cart.wage,6640);assert.equal(livePacks(f)[0].wage,7470);
+ assert.equal(livePacks(f)[1].wage,8300);
+ assert.equal(rateAt(f,spec,'2026-10-05').rate,900);
+ assert.equal(rateAt(f,spec,'2026-10-16').rate,1000);
+ f.ledger.push({kind:'grade',q,name:'Crimp',tube:80});
+ assert.equal(save({action:'rate',date:'2026-10-03',q,tpm:'1400',direction:'Z',rate:'9.50',op:crypto.randomUUID()}),'useRateEdit');
+ })()`)
+});
+test('engineer dashboard matches three machines over two units and both October slips',()=>{
+ run(`(()=>{
+ const f=initialFactory(),h={date:'2026-10-01',joined:'2026-10-01',role:'staffEngineer',status:'staffActive',service:['U01','U02'],unit:'U01',id:'W1',name:'QA',pay:'staffFee',amountPaise:150000};
+ const p={...h,history:[h]};f.workforce={people:[p],events:[]};
+ f.machines=['U01','U01','U02'].map(unit=>({unit,created:h.date}));
+ assert(engineerPanel(f).includes(cash(450000)));
+ assert.equal(payQuote(f,p,h.date,'2026-10-15').earned+payQuote(f,p,'2026-10-16','2026-10-31').earned,450000);
  })()`)
 });

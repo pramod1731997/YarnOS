@@ -1,4 +1,12 @@
-# YarnOS 4.0 · Factory Edition
+# YarnOS 4.1 · Factory Edition
+
+## Pay corrections and engineer salary
+
+The 4.0 audit identified a missing rate editor and an engineer role that was hard to find. Both are addressed in this release.
+
+* **Yarn & rates → Edit rate** updates worker pay per net kg for one yarn code, twist and direction across units. Use the existing date for corrections or choose a later effective date up to today. Later scheduled rates are preserved. Enter a reason and review the affected cartons and wage difference. The history shows the original rate, replacement, editor and time. New purchases and supplier prices are separate.
+* If a change affects a posted period, approved final weight or locked financial year, choose a later date. Concurrent entries require a refresh and another preview. Original packing records remain intact. Pay calculations and reports apply the ledger corrections.
+* **Payroll → Engineer salary → Add engineer** opens Workforce with the role selected. Enter a name, joining date, serviced units and monthly rupees per machine. No login is created. The monthly figure assumes today's machines for the full month. Actual slips use machine days in each half-month. The balance shows unpaid posted slips. Use Workforce to edit an existing profile.
 
 Local-first TFO inventory, production, dispatch and payroll. Runs in a browser with English, हिन्दी and मराठी controls. The shared server uses Node.js 24 and built-in SQLite. No npm install, Docker or cloud account is required.
 

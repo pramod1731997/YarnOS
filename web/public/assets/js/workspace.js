@@ -58,7 +58,7 @@ function mountMill(page,data){
   out=pair(F('grade',box('q','quality','text','',false,'maxlength="12" pattern="[A-Za-z0-9_]+"')+name+num('tube','tube')+num('low','low',0),true,false)+
    panel('grade',grid(['quality','name','tube','low'],by('grade').map(r=>[r.q,r.name,kg(r.tube),kg(r.low)]))),
    F('rate',Q+num('tpm','TPM','','0.01')+choose('direction','direction',['S','Z'])+moneyBox('rate','rate'),true)+
-   panel('rate',grid(['date','twist','rate'],by('rate').slice().reverse().map(r=>[r.date,r.spec,cash(r.rate)]))));break;
+   rateTable(f));break;
  case 'purchases':
   out=pair(F('buy',U+C+choose('ref','supplierName',by('vendor').map(v=>[v.id,v.name]))+box('bill','bill')+Q+G+moneyBox('value','totalValue')+box('due','due','date',today)+N,true),
    F('vendor',name+N,!by('vendor').length,false)+pay('payVendor','buy')+F('opening',U+C+Q+G+V+N)+panel('supplierName',grid(['supplierName','value','balance'],by('vendor').map(v=>{
@@ -87,7 +87,7 @@ function mountMill(page,data){
  case 'payroll':{
    const end=+today.slice(-2)>=15?month+'-15':plusDays(month+'-01',-1);
    const slips=by('payrun').slice().reverse();
-   out=payDesk(f,end)+'<p class="guide">'+t('historyHold')+'</p>'+pair(F('payrun',W+choose('mode','payroll',[['regular',t('period')],['final',t('final')]])+when('start','fromDate',cycle(end).start)+when('end','toDate',end)+moneyBox('recovery','recovery',0)+hid('confirmed','')+'<div class="wide" id="quote"></div>',true,false),
+   out=engineerPanel(f)+payDesk(f,end)+'<p class="guide">'+t('historyHold')+'</p>'+pair(F('payrun',W+choose('mode','payroll',[['regular',t('period')],['final',t('final')]])+when('start','fromDate',cycle(end).start)+when('end','toDate',end)+moneyBox('recovery','recovery',0)+hid('confirmed','')+'<div class="wide" id="quote"></div>',true,false),
     F('absence',W+N)+F('advance',W+V+N)+pay('payBalance','payrun')+
     F('settleBatch',choose('worker','worker',opts(d.people.filter(p=>p.status==='staffLeft')))+M+S+choose('spec','twist',[...new Set(by('rate').map(r=>r.spec))])+G+R)+
     F('closeBatch',W+ref(batches(f).filter(r=>!r.closed).map(r=>[r.id,r.worker+' · '+r.date+' · '+kg(r.g)+' kg '+(r.spec||'')]))+R))+
@@ -119,7 +119,11 @@ function mountMill(page,data){
  case 'backup':out=backupPanel(data);break;
  }
  page.innerHTML=out;
- if(screen==='payroll'){bindQuote(f);bindPayDesk(f)}
+ if(screen==='catalog')bindRates(page,f);
+ if(screen==='payroll'){
+   el('payEngineer').onclick=()=>{openEngineerForm=true;run('workers')};
+   bindQuote(f);bindPayDesk(f)
+ }
  if(screen==='inventory')bindTrace(f,b);
  if(screen==='warping'){
   bindScans(f,b);
@@ -168,4 +172,64 @@ function bindQuote(f){
   }catch(err){el('quote').textContent=t(err.rule||'invalid');form.querySelector('button').disabled=true}
  }
  form.oninput=update;update();
+}
+
+function engineerPanel(f){
+ const today=staffToday();
+ const people=staffData(f).people.filter(p=>p.role==='staffEngineer'&&p.status!=='staffLeft');
+ const rows=people.map(p=>{
+   const machines=f.machines.filter(m=>p.service.includes(m.unit)&&(!m.created||m.created<=today));
+   const due=total(rowsOf(f,'payrun').filter(s=>s.worker===p.id),r=>dueFor(f,r));
+   return [p.name,p.service.map(code=>code+' × '+machines.filter(m=>m.unit===code).length).join(', '),
+     machines.length,cash(salaryPaise(p)),cash(salaryPaise(p)*machines.length),cash(due)];
+ });
+ const control='<button type="button" id="payEngineer">+ '+t('addEngineer')+'</button>';
+ const contents=rows.length?grid(['name','unit','machines','staffFee','engineerMonth','amountDue'],rows):
+   '<strong>'+t('staffFee')+' · '+cash(150000)+' '+words3('default','डिफ़ॉल्ट','मूळ दर')+'</strong>';
+ return panel('engineerPay','<div class="row">'+control+jump('workers')+'</div><p>'+t('engineerInfo')+'</p>'+contents);
+}
+function rateTable(f){
+ const rates=effectiveRates(f).reverse();
+ return panel('rate','<p>'+t('rateHint')+'</p>'+rates.map(r=>line(r.spec+' · '+cash(r.rate)+'/kg',
+   r.date+' · '+gradeOf(f,r.q).name,'<button type="button" data-rate-id="'+E(r.id)+'">'+t('rateButton')+'</button>')).join('')+
+   '<div id="rateEditor"></div>')+
+   detail('rateHistory',grid(['date','twist','previousRate','newRate','cartonCount','rateDelta','note','username','postedAt'],
+     rowsOf(f,'rateEdit').reverse().map(r=>[r.date,r.spec,cash(r.oldRate),cash(r.rate),r.packIds.length,cash(r.delta),r.note,r.actor,new Date(r.at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})])));
+}
+function bindRates(page,f){
+ const slot=el('rateEditor'),rates=effectiveRates(f);
+ for(const btn of page.querySelectorAll('[data-rate-id]'))btn.onclick=()=>{
+   const r=rates.find(row=>row.id===btn.dataset.rateId);
+   const next=rates.find(row=>row.spec===r.spec&&row.date>r.date);
+   const max=next?plusDays(next.date,-1):staffToday();
+   slot.innerHTML='<h3>'+E(r.spec)+' · '+cash(r.rate)+'/kg</h3><form class="entry" data-action="rateEdit">'+
+     hid('ref',r.id)+hid('basis',ledger(f).length)+hid('op',previewId())+hid('spec',r.spec)+hid('confirmed','')+
+     box('date','rateEffective','date',r.date,false,'min="'+r.date+'" max="'+max+'"')+
+     box('rate','newRate','number',(r.rate/100).toFixed(2),false,'step="0.01" min="0.01"')+
+     box('note','note','text','',false,'maxlength="200"')+
+     '<p class="wide" aria-live="polite"></p><button class="primary" disabled>'+t('rateEdit')+'</button>'+
+     '<button type="button">'+t('cancel')+'</button></form>';
+   const form=slot.querySelector('form'),get=k=>form.elements.namedItem(k);
+   const submit=form.querySelector('.primary'),review=form.querySelector('p');
+   form.querySelector('button[type=button]').onclick=()=>{slot.innerHTML='';btn.focus()};
+   function previewRate(){
+     submit.disabled=true;get('confirmed').value='';
+     try{
+       const rate=rupees(get('rate').value),date=day(get('date').value);
+       insist(date>=r.date&&date<=max);insist(rate!==r.rate,'sameRate');
+       insist(!locked(f,date),'yearLock');
+       const {packs,delta}=rateImpact(f,r.spec,date,rate);
+       review.textContent=cash(r.rate)+' → '+cash(rate)+' / kg · '+t('cartonCount')+' '+packs.length+' · '+t('rateDelta')+' '+cash(delta);
+       get('confirmed').value=String(delta);submit.disabled=!get('note').value.trim();
+     }catch(err){review.textContent=t(err.rule||'invalid')}
+   }
+   form.oninput=previewRate;form.onchange=previewRate;
+   form.onsubmit=event=>{
+     previewRate();
+     if(submit.disabled||!window.confirm(review.textContent+'\n'+t('confirmPost'))){
+       event.preventDefault();event.stopPropagation();
+     }
+   };
+   slot.scrollIntoView({block:'center'});get('rate').focus();get('rate').select();
+ };
 }

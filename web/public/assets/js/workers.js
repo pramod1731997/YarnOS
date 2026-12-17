@@ -119,6 +119,7 @@ function changeStaff(db,x,record){
  return record(x.action,subject);
 }
 
+let openEngineerForm=false;
 function mountStaff(page,data){
  const f=data.factory,d=staffData(f),esc=escapeText;
  const opt=(v,title,chosen)=>`<option value="${esc(v)}" ${v===chosen?'selected':''}>${esc(title)}</option>`;
@@ -139,19 +140,20 @@ function mountStaff(page,data){
    return m+' · '+(p?title(p)+' · '+t(p.status):t('staffFree'))+(e.cover?' ('+t('staffCover')+')':'');
  };
  page.innerHTML=`<section><div class="row heading"><h1>${t('workers')} · ${d.people.length}</h1>
+   <button type="button" id="newEngineer">+ ${t('addEngineer')}</button>
    <button type="button" data-person="">+ ${t('staffNew')}</button></div><p>${t('staffNotice')}</p>${rows}</section>
    <div class="pair"><section id="staffEditor"></section><section id="staffMotors"></section></div>`;
  const editor=el('staffEditor'),board=el('staffMotors');
- function edit(p){
+ function edit(p,role='worker'){
    const history=p?[...p.history.map(h=>({at:h.at,html:line(h.date+' · '+title(h),describe(h)+(h.cutoff?' · '+t('staffChange')+' '+h.cutoff.onGrams/1000+' + '+h.cutoff.offGrams/1000:'')+' · '+h.actor)})),
      ...d.events.filter(e=>staffInvolved(e,p.id)).map(e=>({at:e.at,html:line(e.date+' · '+e.motor,t(e.mode)+' · '+(e.cover||e.base||'—')+' · '+e.actor)}))]
      .sort((a,b)=>b.at.localeCompare(a.at)).map(h=>h.html).join(''):'';
-   editor.innerHTML=`<h2>${p?esc(title(p)):t('staffNew')}</h2>`+
+   editor.innerHTML=`<h2>${p?esc(title(p)):t(role==='staffEngineer'?'addEngineer':'staffNew')}</h2>`+
      (p?`<p>${t('staffJoin')} · ${p.joined}</p>`:'')+
      (p?.status==='staffLeft'?'':`<form data-action="staffSave">${version}${hidden('id',p?.id??'')}
      ${field('staffName','fullName','text','maxlength="80" value="'+esc(p?.name??'')+'"')}
      <label>${t('staffPhone')}<input name="phone" type="tel" pattern="[0-9]{10}" value="${esc(p?.phone??'')}"></label>
-     ${p?hidden('role',p.role)+t(p.role):select('role','role',list(staffRoles,'worker'))}
+     ${p?hidden('role',p.role)+t(p.role):select('role','role',list(staffRoles,role))}
      ${select('staffStatus','status',list(p?staffStates:staffStates.slice(0,2),p?.status))}
      ${dateInput(p?'staffDate':'staffJoin',p?.date)}
      <div id="staffFields"></div><p>${t('staffDocs')}</p>
@@ -185,7 +187,8 @@ function mountStaff(page,data){
    get('role').onchange=roleFields;roleFields();
  }
  page.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>{edit(who(b.dataset.person));editor.scrollIntoView({block:'start'})});
- edit();
+ el('newEngineer').onclick=()=>{edit(null,'staffEngineer');editor.scrollIntoView({block:'start'})};
+ edit(null,openEngineerForm?'staffEngineer':'worker');openEngineerForm=false;
  board.innerHTML='<h2>'+t('motors')+'</h2>';
  if(!motors.length){board.innerHTML+=button('factory');return}
  board.innerHTML+=`<form data-action="staffAssign">${version}${select('motor','motor',motors.map(m=>opt(m,motorText(m))).join(''))}

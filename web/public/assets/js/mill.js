@@ -1,5 +1,5 @@
 // Shared domain layer. All stored weights are grams and amounts are paise.
-const millActions=['rpmCheck','dispatchList','collectSale','voidSlip','heatMove','steamLoss','grade','rate','vendor','buy','payVendor','move','receive','issue','pack','resetSeries','allocate','ship','returnKg','consume','countWarp','absence','advance','settleBatch','closeBatch','payrun','payBalance','expense','electric','repairJob','finishJob','payBill','adjust','materials','sale','voidPack','labelPrint','opening','finishYear','reopenYear'];
+const millActions=['rateEdit','rpmCheck','dispatchList','collectSale','voidSlip','heatMove','steamLoss','grade','rate','vendor','buy','payVendor','move','receive','issue','pack','resetSeries','allocate','ship','returnKg','consume','countWarp','absence','advance','settleBatch','closeBatch','payrun','payBalance','expense','electric','repairJob','finishJob','payBill','adjust','materials','sale','voidPack','labelPrint','opening','finishYear','reopenYear'];
 const ledger=f=>f.ledger||[];
 // The event list is append-only. Index payment references once per revision.
 const paymentCache=new WeakMap();
@@ -49,7 +49,23 @@ const clean=(v,len=80)=>{const s=String(v??'').trim();insist(s&&s.length<=len);r
 const personAt=(p,d)=>p?.history.findLast(h=>h.date<=d);
 const gradeOf=(f,q)=>rowsOf(f,'grade').find(r=>r.q===q);
 const specOf=m=>[m.quality,m.tpm,m.direction].join('/');
-const rateAt=(f,spec,d)=>rowsOf(f,'rate').filter(r=>r.spec===spec&&r.date<=d).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
+// Rate amendments are separate ledger events. Keep original cartons and slips immutable.
+function effectiveRates(f){
+ const map=new Map();
+ for(const r of ledger(f))if(r.kind==='rate'||r.kind==='rateEdit')map.set(r.spec+'|'+r.date,r);
+ return [...map.values()].sort((a,b)=>a.date.localeCompare(b.date));
+}
+const rateAt=(f,spec,d)=>effectiveRates(f).findLast(r=>r.spec===spec&&r.date<=d);
+function rateImpact(f,spec,date,rate){
+ const until=effectiveRates(f).find(r=>r.spec===spec&&r.date>date)?.date;
+ const inside=r=>r.spec===spec&&r.date>=date&&(!until||r.date<until);
+ const packs=livePacks(f).filter(r=>inside(r)&&r.payG>0&&r.rate!==rate);
+ insist(!packs.some(r=>locked(f,r.date)||payLocked(f,r.worker,r.date))&&
+   !rowsOf(f,'settleBatch').some(r=>inside(r)&&r.rate!==rate),'rateLocked');
+ const delta=total(packs,r=>costOf(r.payG,rate)-r.wage);
+ insist(Number.isSafeInteger(delta));
+ return {packs,delta,until};
+}
 // The ledger is append-only. Index allocations once per view instead of scanning it for each carton.
 const allocationCache=new WeakMap();
 function assignmentOf(f,c){
@@ -72,7 +88,12 @@ function ownerOf(f,c){
 }
 function livePacks(f){
  const dead=new Set(rowsOf(f,'voidPack').map(r=>r.serial));
- return rowsOf(f,'pack').filter(c=>!dead.has(c.serial));
+ const changes=new Map();
+ for(const e of rowsOf(f,'rateEdit'))for(const id of e.packIds)changes.set(id,e.rate);
+ return rowsOf(f,'pack').filter(c=>!dead.has(c.serial)).map(c=>{
+   const rate=changes.get(c.id);
+   return rate?{...c,rate,wage:costOf(c.payG,rate)}:c;
+ });
 }
 function books(f,stockOnly=false){
  const heat=new Map(),stock=new Map(),transit=new Map(),packed=new Map(),warps=new Map(),lots=new Map();
@@ -220,7 +241,19 @@ function postMill(db,x,user,record){
    e.name=clean(x.name);e.tube=scaled(x.tube,3,0,5000);e.low=scaled(x.low||0,3,0);break;
  case 'rate':
    quality();insist(['S','Z'].includes(x.direction));e.spec=[e.q,scaled(x.tpm,2)/100,x.direction].join('/');
-   e.rate=rupees(x.rate);insist(!a.some(r=>r.kind==='rate'&&r.spec===e.spec&&r.date===date),'conflict');break;
+   e.rate=rupees(x.rate);
+   insist(!effectiveRates(f).some(r=>r.spec===e.spec&&r.date===date),'useRateEdit');
+   insist(!rateImpact(f,e.spec,date,e.rate).packs.length,'useRateEdit');break;
+ case 'rateEdit':{
+   const prior=rateAt(f,x.spec,date);
+   insist(prior&&prior.id===x.ref&&x.basis===String(a.length),'rateRefresh');
+   insist(e.note);e.ref=prior.id;e.q=prior.q;e.spec=prior.spec;
+   e.rate=rupees(x.rate);e.oldRate=prior.rate;insist(e.rate!==prior.rate,'sameRate');
+   const impact=rateImpact(f,e.spec,date,e.rate);
+   insist(x.confirmed===String(impact.delta),'rateRefresh');
+   e.packIds=impact.packs.map(p=>p.id);e.delta=impact.delta;
+   break
+ }
  case 'vendor':
    e.name=clean(x.name);insist(!rowsOf(f,kind).some(r=>r.name.toLowerCase()===e.name.toLowerCase()),'conflict');break;
  case 'opening':case 'buy':
@@ -378,6 +411,7 @@ function postMill(db,x,user,record){
 // Exclude transport fields so the encrypted retry and live request compare alike.
 function postingFingerprint(input){
  const keys='action date worker unit ref q kg bill due month name company to bucket rate tpm direction gross tare cones heat station batch covered serial warp share kwh value recovery confirmed end start mode note mid side minutes next qty flow adjustment tube low year shares cartons basis'.split(' ');
+ if(input.action==='rateEdit')keys.push('spec');
  const text=JSON.stringify(keys.filter(k=>input[k]!==undefined).map(k=>[k,input[k]]));
  return typeof ledgerDigest==='function'?ledgerDigest(text):text;
 }

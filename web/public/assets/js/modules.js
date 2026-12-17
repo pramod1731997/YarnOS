@@ -36,6 +36,23 @@ reports|Reports|रिपोर्ट|अहवाल
 alerts|Alerts|सूचनाएँ|सूचना
 backup|Backup|बैकअप|बॅकअप
 grade|Add quality|गुणवत्ता जोड़ें|गुणवत्ता जोडा
+previousRate|Old rate|पुरानी दर|जुना दर
+newRate|New ₹ per kg|नई दर ₹ प्रति किलो|नवीन दर ₹ प्रति किलो
+postedAt|Changed (IST)|बदलाव (IST)|बदल (IST)
+rateRefresh|Entries changed. Refresh Yarn & rates and try again.|दर पेज रिफ्रेश करें।|दर पान पुन्हा उघडा.
+rateEdit|Save rate change|दर में बदलाव सहेजें|दरबदल जतन करा
+rateButton|Edit rate|दर बदलें|दर बदला
+rateHistory|Rate change history|दर बदलाव इतिहास|दरबदल इतिहास
+rateEffective|Effective from|लागू तारीख|लागू दिनांक
+rateDelta|Wage change|मज़दूरी अंतर|मजुरीतील फरक
+sameRate|Enter a different rate.|अलग दर दर्ज करें।|वेगळा दर भरा.
+useRateEdit|Use Edit rate on the existing row to review the change.|पुरानी दर की पंक्ति से दर बदलें।|आधीच्या नोंदीमधून दर बदला.
+rateLocked|A posted slip, approved clearance or closed year is protected. Choose a later date.|वेतन पर्ची, अंतिम हिसाब या बंद वर्ष सुरक्षित है। बाद की तारीख चुनें।|वेतनपत्रक, अंतिम हिशेब किंवा बंद वर्ष सुरक्षित आहे. पुढील तारीख निवडा.
+rateHint|Use the original date to correct a mistake or a later date to start a new rate. The next scheduled rate is preserved.|गलती सुधारने के लिए मूल तारीख या नई दर के लिए बाद की तारीख चुनें। अगली दर सुरक्षित रहेगी।|चूक दुरुस्तीसाठी मूळ तारीख किंवा नवीन दरासाठी पुढील तारीख निवडा. पुढचा दर कायम राहील.
+engineerPay|Engineer salary|इंजीनियर वेतन|अभियंत्याचे वेतन
+addEngineer|Add engineer|इंजीनियर जोड़ें|अभियंता जोडा
+engineerMonth|Full month at current rate|वर्तमान दर पर पूरा महीना|सध्याच्या दराने पूर्ण महिना
+engineerInfo|Select the units the engineer maintains. No login is needed. Pay is prorated by covered machine days on each half-month slip.|सेवा की यूनिट चुनें। लॉगिन आवश्यक नहीं। हर पखवाड़े में मशीन और सेवा के दिन के अनुसार वेतन मिलता है।|सेवेची युनिट निवडा. लॉगिन लागत नाही. प्रत्येक पंधरवड्यात मशीन आणि सेवेच्या दिवसांनुसार वेतन मिळते.
 rate|Set ₹ per kg|प्रति किलो दर तय करें|प्रति किलो दर ठरवा
 vendor|Add supplier|आपूर्तिकर्ता जोड़ें|पुरवठादार जोडा
 buy|Enter invoice|बिल दर्ज करें|बिल नोंदवा

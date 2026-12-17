@@ -219,10 +219,10 @@ function bindPayDesk(f){
    const list=reviewPeriod(f,c.end);
    const drafts=list.filter(r=>!r.posted&&!r.final&&r.earned!=null);
    const posted=list.filter(r=>r.posted);
-   const labels=['worker','unit','wages','advance','payAction'];
+   const labels=['worker','role','unit','wages','advance','payAction'];
    const rows=list.map(({p,posted,final,earned,error,open,carried})=>{
      const status=carried?t('final')+' · '+posted.end:posted?open?cash(open):t('settled'):error?t(error):final?t('final'):t('unposted');
-     return [p.id+' · '+p.name,personAt(p,c.end)?.unit||p.unit,earned==null?'—':cash(earned),cash(advanceLeft(f,p.id)),status];
+     return [p.id+' · '+p.name,t(p.role),personAt(p,c.end)?.service?.join(', ')||p.unit,earned==null?'—':cash(earned),cash(advanceLeft(f,p.id)),status];
    });
    slot.innerHTML='<p>'+c.start+' — '+c.end+' · '+t('due')+' '+c.due+'</p>'+
     summaryCards([['unposted',drafts.length],['totalEstimate',cash(total(drafts,r=>r.earned))],['amountDue',cash(total(posted,r=>r.open))]])+

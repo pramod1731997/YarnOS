@@ -33,17 +33,17 @@ purchases:[
 'सप्लायर और खरीदने वाली कंपनी चुनें।|बिल, लाइन संदर्भ, क्वालिटी, किलो और कुल लागत डालें।|हर भुगतान दर्ज कर बकाया देखें।|भाड़ा, छूट और टैक्स एक बार जोड़ें। शुरुआती स्टॉक अलग रखें।',
 'पुरवठादार आणि खरेदी करणारी कंपनी निवडा.|बिल, ओळ संदर्भ, गुणवत्ता, किलो आणि एकूण खर्च भरा.|प्रत्येक देयक नोंदवून बाकी तपासा.|वाहतूक, सवलत आणि कर एकदाच धरा. सुरुवातीचा साठा वेगळा ठेवा.'],
 catalog:[
-'Create a private code for each quality.|Set empty tube kg and the low-stock threshold.|Set a rate per kg for the twist, direction and effective date.|20 grams is 0.020 kg. Tube weight is deducted for every cone.',
-'हर क्वालिटी के लिए गुप्त कोड बनाएँ।|खाली ट्यूब का वजन किलो में और न्यूनतम स्टॉक भरें।|ट्विस्ट, दिशा और लागू तारीख के हिसाब से प्रति किलो दर तय करें।|20 ग्राम यानी 0.020 किलो। हर कोन की ट्यूब घटती है।',
-'प्रत्येक गुणवत्तेसाठी खास कोड तयार करा.|रिकाम्या ट्यूबचे वजन किलोत व किमान साठा भरा.|ट्विस्ट, दिशा व लागू तारखेनुसार किलोचा दर ठरवा.|२० ग्रॅम म्हणजे ०.०२० किलो. प्रत्येक कोनच्या ट्यूबचे वजन वजा होते.'],
+'Create a private code for each quality.|Set empty tube kg and the low-stock threshold.|Set a rate per kg for the twist, direction and effective date.|Use Edit rate for a correction. Review carton count and wages, then enter a reason.',
+'हर क्वालिटी के लिए गुप्त कोड बनाएँ।|खाली ट्यूब का वजन किलो में और न्यूनतम स्टॉक भरें।|ट्विस्ट, दिशा और लागू तारीख के हिसाब से प्रति किलो दर तय करें।|दर बदलें में कार्टन और मज़दूरी का अंतर जाँचें और कारण लिखें।',
+'प्रत्येक गुणवत्तेसाठी खास कोड तयार करा.|रिकाम्या ट्यूबचे वजन किलोत व किमान साठा भरा.|ट्विस्ट, दिशा व लागू तारखेनुसार किलोचा दर ठरवा.|दर बदला निवडा, कार्टन व मजुरीतील फरक तपासा आणि कारण लिहा.'],
 workers:[
 'Add the person, joining date, unit, colour and pay basis.|Link a worker login if needed and assign each motor.|At a pay change, record yarn on the machine and yarn waiting for heat setting.|For three machines, split the six motors between two workers, three each.',
 'नाम, नियुक्ति तारीख, यूनिट, रंग और वेतन का आधार भरें।|ज़रूरत हो तो लॉगिन जोड़ें और मोटर सौंपें।|वेतन पद्धति बदलते समय मशीन पर और हीट सेटिंग के लिए रुका धागा दर्ज करें।|तीन मशीन की छह मोटर दो कर्मचारियों में तीन-तीन बाँटें।',
 'नाव, रुजू तारीख, युनिट, रंग आणि वेतन पद्धत भरा.|गरज असल्यास लॉगिन जोडा व मोटर नेमा.|वेतन पद्धत बदलताना मशीनवरील व हीट सेटिंगची वाट पाहणारा धागा नोंदवा.|तीन मशीनच्या सहा मोटर दोन कामगारांना प्रत्येकी तीन वाटा.'],
 payroll:[
-'Choose a completed half-month and review packed net kg by packing date.|Check fixed-pay absences, advances and changeover deductions.|Preview each slip, post it and record the actual payment separately.|Packing on 2 November is due on 26 November. Packing on 31 October is due on 11 November.',
-'पूरा हुआ पखवाड़ा चुनें। पैकिंग की तारीख से शुद्ध किलो जाँचें।|फिक्स वेतन की अनुपस्थिति, एडवांस और बदलाव की कटौती जाँचें।|पर्ची देखकर दर्ज करें। वास्तविक भुगतान अलग दर्ज करें।|2 नवंबर की पैकिंग का वेतन 26 नवंबर और 31 अक्टूबर का 11 नवंबर को देय है।',
-'पूर्ण झालेला पंधरवडा निवडा. पॅकिंगच्या तारखेनुसार निव्वळ किलो तपासा.|ठरावीक वेतनातील गैरहजेरी, उचल व बदलाची कपात तपासा.|पावती पाहून नोंदवा. प्रत्यक्ष दिलेले पैसे वेगळे नोंदवा.|२ नोव्हेंबरचे वेतन २६ नोव्हेंबरला व ३१ ऑक्टोबरचे ११ नोव्हेंबरला देय आहे.'],
+'Choose a completed half-month and review packed net kg by packing date.|Use Engineer salary to add the engineer and select serviced units. Check absences, advances and changeover deductions.|Preview each slip, post it and record the actual payment separately.|Packing on 2 November is due on 26 November. Packing on 31 October is due on 11 November.',
+'पूरा हुआ पखवाड़ा चुनें। पैकिंग की तारीख से शुद्ध किलो जाँचें।|इंजीनियर वेतन में यूनिट चुनें। अनुपस्थिति, एडवांस और कटौती जाँचें।|पर्ची देखकर दर्ज करें। वास्तविक भुगतान अलग दर्ज करें।|2 नवंबर की पैकिंग का वेतन 26 नवंबर और 31 अक्टूबर का 11 नवंबर को देय है।',
+'पूर्ण झालेला पंधरवडा निवडा. पॅकिंगच्या तारखेनुसार निव्वळ किलो तपासा.|अभियंत्याचे वेतन विभागात युनिट निवडा. गैरहजेरी, उचल व कपात तपासा.|पावती पाहून नोंदवा. प्रत्यक्ष दिलेले पैसे वेगळे नोंदवा.|२ नोव्हेंबरचे वेतन २६ नोव्हेंबरला व ३१ ऑक्टोबरचे ११ नोव्हेंबरला देय आहे.'],
 costs:[
 'Select the unit and billing period.|Enter total meter kWh, the bill and the percentage used by TFO.|Record payments and other unit expenses separately.|For a shared ₹10,000 bill at 40%, TFO electricity costs ₹4,000.',
 'यूनिट और बिल की अवधि चुनें।|मीटर की कुल यूनिट, बिल की राशि और TFO का प्रतिशत भरें।|भुगतान और बाकी खर्च अलग दर्ज करें।|₹10,000 के बिल में 40% हिस्सा हो तो TFO का खर्च ₹4,000 है।',
