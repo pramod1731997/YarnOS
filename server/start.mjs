@@ -1,3 +1,4 @@
+import {portable,pairing,sendCopy} from './portable.mjs';
 import {publicKey,openEnvelope} from './envelope.mjs';
 import {notify,inspectAlerts} from './alerts.mjs';
 import {subscribe,publish} from './events.mjs';
@@ -21,7 +22,7 @@ const code=scripts.map(n=>readText('assets/js/'+n+'.js')).join('\n');
 // Requests are serialized below. Reuse one trusted domain context so each ledger
 // entry does not keep a separate VM, earlier workspace and request credentials alive.
 const localStorage={getItem(){},setItem(){},removeItem(){}};
-const runtime=vm.createContext({window:{localStorage},location:{protocol:'file:'},crypto:webcrypto,btoa,TextEncoder});
+const runtime=vm.createContext({ledgerDigest:s=>createHash("sha256").update(s).digest("hex"),window:{localStorage},location:{protocol:'file:'},crypto:webcrypto,btoa,TextEncoder});
 new vm.Script(code).runInContext(runtime,{timeout:3000});
 const rules=new vm.Script('sessionId=authenticated;localRequest(payload,working,persist).then(result=>({result,device:sessionId}))');
 async function evaluate(id,x,body,persist){
@@ -41,7 +42,7 @@ const syncName=login=>'yos_sync_'+digest(login).slice(0,24);
 const cookie=req=>(req.headers.cookie||'').match(/(?:^|; *)yarnos=([a-f0-9]{64})/)?.[1];
 const deny=res=>json(res,{result:'denied'});
 async function api(req,res,x,ip){
- if(!x||!Object.hasOwn(x,'action')||Object.entries(x).some(([k,v])=>typeof v!=='string'||v.length>(k==='payload'?24000:400))||Object.keys(x).length>200)return deny(res);
+ if(!x||!Object.hasOwn(x,'action')||Object.entries(x).some(([k,v])=>typeof v!=='string'||v.length>(['payload','cartons','shares'].includes(k)?24000:400))||Object.keys(x).length>200)return deny(res);
  if(!['en','hi','mr'].includes(x.language))return deny(res);
  const token=cookie(req);
  let session=sessions.get(token);
@@ -65,6 +66,11 @@ async function api(req,res,x,ip){
  if(['login','setup'].includes(x.action)&&(!x.label?.trim()||!x.password||!x.login||!x.client))return deny(res);
  if(!['login','setup','init'].includes(x.action)&&!id)return json(res,{result:'expired'});
  if(id&&session.login!==x.as&&x.action!=='login'&&x.action!=='init')return json(res,{result:'expired'});
+ if(['downloadVault','pairPC','unpairPC'].includes(x.action)){
+   const user=body.users.find(u=>u.login===session.login);
+   const device=body.devices.find(d=>d.id===id);
+   return json(res,await portable(x.action,x,user,device));
+ }
  if(['alertTest','backupNow'].includes(x.action)){
    const d=body,u=d.users.find(u=>u.login===session.login&&u.enabled);
    if(u?.role!=='owner'||!d.devices.some(v=>v.id===id&&v.state==='approved'))return deny(res);
@@ -93,15 +99,23 @@ async function api(req,res,x,ip){
  if(x.action==='logout'){sessions.delete(token);res.setHeader('Set-Cookie','yarnos=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict')}
  if(saved)publish(sessions,saved,x.action);
  if(result.entry)result.publicKey=publicKey;
- if(result.me?.role==='owner')result.lastCopy=lastCopy();
+ if(result.me?.role==='owner'){result.lastCopy=lastCopy();result.paired=pairing()}
  json(res,result);
 }
 let serial=Promise.resolve();
 async function handler(req,res){
  res.setHeader('X-Content-Type-Options','nosniff');
+ res.setHeader('Referrer-Policy','no-referrer');
+ res.setHeader('X-Frame-Options','DENY');
+ if(tls)res.setHeader('Strict-Transport-Security','max-age=2592000');
  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'");
  const target=req.url.split('?')[0];
  if(!tls&&!['localhost:'+port,'127.0.0.1:'+port].includes(req.headers.host))return deny(res);
+ if(req.method==='GET'&&target==='/Backup-YarnOS.ps1'){
+   res.writeHead(200,{'Content-Type':'application/octet-stream','Cache-Control':'no-store','Content-Disposition':'attachment; filename="Backup-YarnOS.ps1"'});
+   return res.end(readText('Backup-YarnOS.ps1'));
+ }
+ if(req.method==='GET'&&target==='/api/pc-copy')return sendCopy(req,res);
  if(req.method==='GET'&&target==='/api/events'){
    const token=cookie(req),s=sessions.get(token);
    const data=read().data;
@@ -122,7 +136,7 @@ async function handler(req,res){
  const chunks=[];let len=0;
  for await(const c of req){len+=c.length;if(len>32768)return deny(res);chunks.push(c)}
  const x=JSON.parse(Buffer.concat(chunks).toString()),ip=req.socket.remoteAddress;
- const key=ip+':'+(['login','setup'].includes(x?.action)?'login':'normal');
+ const key=ip+':'+(['login','setup','downloadVault','pairPC','unpairPC'].includes(x?.action)?'login':'normal');
  let lim=limits.get(key);
  if(!lim||lim.until<Date.now()){lim={count:0,until:Date.now()+60000};limits.set(key,lim)}
  if(++lim.count>(key.endsWith('login')?15:600))return json(res,{result:'limited'},429);
@@ -135,7 +149,7 @@ server.listen(port,host,()=>{
  if(!tls&&process.argv.includes('--open')&&process.platform==='win32'){
    spawn('explorer.exe',['http://127.0.0.1:'+port+'/'],{detached:true,stdio:'ignore'}).on('error',()=>{}).unref();
  }
- console.log('Data folder:',home);if(!read().data)console.log('First owner setup key:',readFileSync(setupPath,'utf8'));
+ console.log('Data folder:',home);if(!read().data&&!tls)console.log('First owner setup key:',readFileSync(setupPath,'utf8'));
 });
 function nightly(){
  for(const [k,v] of sessions)if(v.expires<=Date.now())sessions.delete(k);

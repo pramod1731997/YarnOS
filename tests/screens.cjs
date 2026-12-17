@@ -13,7 +13,7 @@ ctx.write=(k,html)=>{if(process.env.YARNOS_HTML)fs.writeFileSync(process.env.YAR
 vm.runInContext(String.raw`(async()=>{
  await startup;
  assert(setup&&root.innerHTML.includes('data-action="setup"'));
- assert(root.innerHTML.includes('3.1'));
+ assert(root.innerHTML.includes('3.2'));
  const login={login:'owner',password:'account-1234',label:'Desktop'};
  await run('setup',login);
  assert.equal(screen,'centre');assert(currentView.me.login==='owner');

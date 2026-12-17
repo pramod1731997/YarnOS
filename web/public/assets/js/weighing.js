@@ -50,7 +50,7 @@ function packingPage(page,view,owner,f){
    el('heatChoice').innerHTML=heated.length?choose('heat','heatStage',heated.map(h=>[h.id,h.id+' · '+kg(h.left)+' kg']),'',true):'';
    const batchesHere=view.batches.filter(b=>!b.final&&b.worker===s?.worker);
    el('batchChoice').innerHTML=key.startsWith('exit:')?hid('batch',key.slice(5)):
-    batchesHere.length?'<p>'+t('stationHint')+'</p>'+choose('batch','batch',[['',t('normal')],...batchesHere.map(b=>[b.id,b.date+' · '+b.worker])],'',false).replace('required','')+num('covered','covered','','0.001',true):'';
+    batchesHere.length?'<p>'+t('stationHint')+'</p>'+choose('batch','batch',[['',t('normal')],...batchesHere.map(b=>[b.id,b.date+' · '+b.worker+(b.left==null?'':' · '+kg(b.left)+' kg')])],'',false).replace('required','')+num('covered','covered','','0.001',true):'';
    for(const tile of shortcuts)tile.classList.toggle('pressed',pool[tile.dataset.st].key===key);
    select(get('gross'));preview();
  }

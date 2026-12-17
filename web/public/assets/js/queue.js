@@ -1,5 +1,5 @@
 // IndexedDB contains ciphertext and routing metadata. Locking clears the in-memory key.
-let queueDb,queueSession=null;
+let queueDb,queueSession=null,lockedDrafts=0;
 const memoryQueue=new Map();
 function openQueue(){
  if(!globalThis.indexedDB)throw Error('Storage unavailable');
@@ -20,7 +20,7 @@ async function queued(method,arg){
  });
 }
 function lockQueue(){
- queueSession=null;memoryQueue.clear();
+ queueSession=null;lockedDrafts=0;memoryQueue.clear();
 }
 async function unlockQueue(login,password,publicKey){
  lockQueue();
@@ -31,11 +31,13 @@ async function unlockQueue(login,password,publicKey){
  const old='yarnos.queue.'+login.length+'.'+login+'.';
  for(const r of await queued('getAll')){
    if(r.as!==login)continue;
+   try{
    const bytes=from64(r.payload);
    const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:new TextEncoder().encode(r.id)},key,bytes.slice(12));
    if(queueSession!==session)return;
    const item=JSON.parse(new TextDecoder().decode(raw));
    memoryQueue.set(r.id,{...item,error:r.error});
+   }catch{if(queueSession===session)lockedDrafts++;}
  }
  // Migrate each 3.0 draft only after its encrypted write commits.
  for(const k of Object.keys(persistentStore).filter(k=>k.startsWith(old))){

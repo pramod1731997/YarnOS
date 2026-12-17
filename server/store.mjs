@@ -161,10 +161,11 @@ export function save(data,rev){
  cached={revision:rev+1,data};
 }
 const keyfile=join(home,'recovery.key');
-function openCopy(buffer,key){
+function openCopy(buffer,key){return openRaw(buffer,key).toString()}
+function openRaw(buffer,key){
  const iv=buffer.subarray(0,12),tag=buffer.subarray(-16);
  const dec=createDecipheriv('aes-256-gcm',key,iv);dec.setAuthTag(tag);
- return Buffer.concat([dec.update(buffer.subarray(12,-16)),dec.final()]).toString();
+ return Buffer.concat([dec.update(buffer.subarray(12,-16)),dec.final()]);
 }
 export function backup(){
  const {data}=read();if(!data)return null;
@@ -227,6 +228,11 @@ export function retryMirror(){
  if(!readFileSync(temp).equals(readFileSync(file)))throw Error('Mirror verification failed');
  renameSync(temp,target);
 }
+export function latestBytes(){
+ const date=lastCopy();
+ if(!date)throw Error('No verified backup');
+ return {date,bytes:readFileSync(join(copies,'YarnOS-'+date.replaceAll(':','-')+'.yos'))};
+}
 export function restore(file,keyPath){
  if(read().data)throw Error('Restore into an empty YARNOS_DATA folder. Existing records were not changed.');
  let body;
@@ -234,7 +240,8 @@ export function restore(file,keyPath){
  else{
    const env=JSON.parse(readFileSync(file,'utf8'));
    const key=pbkdf2Sync(process.env.YARNOS_IMPORT_PASSWORD||'',Buffer.from(env.salt,'base64'),600000,32,'sha256');
-   body=openCopy(Buffer.from(env.payload,'base64'),key);
+   const archiveKey=env.format==='YarnOS32'?openRaw(Buffer.from(env.wrapped,'base64'),key):key;
+   body=openCopy(Buffer.from(env.payload,'base64'),archiveKey);
  }
  const parsed=JSON.parse(body);
  const data=parsed.format==='YarnOS31'?parsed.data:parsed;

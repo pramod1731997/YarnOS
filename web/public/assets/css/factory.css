@@ -97,3 +97,32 @@ body.night #packForm input.focusField{background:#54451c;color:white}
 #paper .sticker.pending{display:flex;flex-direction:column;justify-content:space-evenly;font-size:10pt}
 #paper .sticker.pending strong{font-size:14pt}
 #scaleRow{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* Owner reviews and the seven-day production register */
+.trend,.setupTrail,#payDesk{margin:16px 0;padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:20px}
+.setupTrail h2,#payDesk h2,.trend h2{margin:0}
+.setupTrail progress{width:100%;height:7px;accent-color:var(--brand);margin:12px 0}
+.setupTrail button{font-size:13px;min-height:36px;padding:6px 10px;margin:3px 5px 3px 0}
+.setupTrail button.done{background:var(--soft);color:var(--ok);border-color:transparent}
+.trend{display:grid;grid-template-columns:minmax(195px,1fr) minmax(0,3fr);gap:30px;align-items:center}
+.trend strong{background:var(--soft);color:var(--brand);padding:4px 8px;border-radius:15px}
+.trend small,.trend p{color:var(--sub);font-size:13px}
+.trend h2{font-size:26px;letter-spacing:-1px;overflow-wrap:anywhere}
+.barWeek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;text-align:center;align-items:end}
+.barWeek b,.barWeek small{font-size:11px;font-weight:600;overflow-wrap:anywhere}
+.barWeek span{margin:6px auto;display:flex;align-items:end;height:82px;border-radius:6px;max-width:64px;background:var(--soft)}
+.barWeek i{display:block;width:100%;min-height:2px;background:var(--brand);border-radius:6px}
+.barWeek div:last-child i{background:#c1df49}
+#payDesk .row{align-items:center;flex-wrap:wrap}
+#payDesk label{display:flex;align-items:center;gap:8px}
+#payDesk input{max-width:165px}
+#pcSecret input{font:14px monospace}
+.panel a{color:var(--brand);font-weight:600;text-underline-offset:3px}
+#traceResult h3,#traceResult p,.panel p{overflow-wrap:anywhere}
+#splitRemaining,#checkResult{color:var(--brand);font-weight:650;align-self:center}
+@media(max-width:760px){
+ .trend{grid-template-columns:1fr;gap:18px}
+ .barWeek{gap:3px}.barWeek small,.barWeek b{font-size:10px}
+ #payDesk label{display:grid;gap:3px}
+ .trend,.setupTrail,#payDesk{padding:12px}
+}

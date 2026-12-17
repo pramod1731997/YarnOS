@@ -8,7 +8,7 @@ export function subscribe(res,token){
 }
 export function publish(sessions,data,action){
  const kinds=new Set();
- if(['pack','voidPack','allocate','ship','sale','returnKg','consume','countWarp'].includes(action))kinds.add('carton_saved');
+ if(['dispatchList','pack','voidPack','allocate','ship','sale','returnKg','consume','countWarp'].includes(action))kinds.add('carton_saved');
  if(['move','receive'].includes(action))kinds.add('transfer_updated');
  if(['grade','buy','opening','issue','pack','adjust','heatMove','steamLoss','voidPack'].includes(action))kinds.add('wip_updated');
  if(['staffSave','staffAssign','addMachines','saveMachine','renameUnit','addUnit'].includes(action))kinds.add('machine_updated');

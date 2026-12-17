@@ -33,7 +33,7 @@ function payQuote(f,p,start,end,final=false){
    const m=d.slice(0,7),len=Number(monthEnd(m).slice(8));
    if(h.pay==='staffFixed'){
      const l=get(h.unit),k=[h.unit,m,salaryPaise(h),cycle(d).start].join('|');
-     const g=group.get(k)||{l,days:0,rate:salaryPaise(h),divisor:+d.slice(8)<=15?15:len-15};
+     const g=group.get(k)||{l,days:0,rate:salaryPaise(h),divisor:+d.slice(8)<=15?15:len-15,first:+d.slice(8)<=15};
      g.days++;group.set(k,g);
      if(absent.has(d)){l.absent++;l.absenceCost+=Math.round(g.rate/30)}
    }else if(h.role==='staffEngineer'){
@@ -46,7 +46,11 @@ function payQuote(f,p,start,end,final=false){
    }
  }
  for(const fee of fees.values())get(fee.unit).engineer+=portion(fee.numerator,1,fee.len);
- for(const g of group.values())g.l.fixed+=Math.round(g.rate*g.days/(2*g.divisor));
+ for(const g of group.values()){
+   // Allocate an odd paise once, even across two half-month slips.
+   const half=g.first?Math.round(g.rate/2):Math.floor(g.rate/2);
+   g.l.fixed+=portion(half,g.days,g.divisor);
+ }
  const packs=livePacks(f).filter(r=>r.worker===p.id&&r.date>=start&&r.date<=end);
  const breakdown={};
  for(const r of packs){

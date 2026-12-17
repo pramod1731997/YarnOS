@@ -31,5 +31,5 @@ function activityPage(data) {
     const detail = [log.target, log.device, time].filter(Boolean).join(' · ');
     return line(log.actor + ' · ' + t(log.action), detail);
   });
-  return '<section><h2>' + t('activity') + '</h2>' + rows.join('') + '</section>';
+  return '<section><h2>' + t('activity') + '</h2><p>'+t('latestAudit')+'</p>'+box('auditFilter','searchActivity','search','',true,'id="auditSearch"')+'<div id="auditRows">' + rows.join('') + '</div></section>';
 }

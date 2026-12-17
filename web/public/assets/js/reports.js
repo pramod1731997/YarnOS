@@ -28,7 +28,7 @@ function reportsPage(f){
  const compare=[];
  for(const co of f.companies)for(const q of rowsOf(f,'grade')){
    const bought=total(buys.filter(b=>b.q===q.q&&b.company===co),r=>r.g);
-   const made=total(cs.filter(c=>c.q===q.q&&ownerOf(f,c)===co),r=>r.g);
+   const made=total(cs.filter(c=>c.q===q.q),c=>companyWeights(f,c).find(p=>p.company===co)?.g||0);
    if(bought||made)compare.push([co,q.q,kg(bought),kg(made),kg(bought-made)+(made>bought?' ⚠':'')]);
  }
  const totals=f.units.map(u=>{

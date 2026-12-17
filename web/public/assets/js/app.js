@@ -40,7 +40,13 @@ function draw(data){
   if(screen==='workers')mountStaff(page,data);
   else if(screen==='people')page.innerHTML=people(data);
   else if(screen==='devices')page.innerHTML=devicePage(data);
-  else if(screen==='activity')page.innerHTML=activityPage(data);
+  else if(screen==='activity'){
+    page.innerHTML=activityPage(data);
+    el('auditSearch').oninput=e=>{
+      const filter=e.target.value.trim().toLowerCase();
+      for(const node of el('auditRows').children)node.hidden=!node.textContent.toLowerCase().includes(filter);
+    };
+  }
   else mountMill(page,data);
   if(screen!=='workers'){
     const i=['inventory','catalog','purchases'].includes(screen)?0:screen==='warping'?3:['reports','costs','payroll'].includes(screen)?2:1;
@@ -82,7 +88,7 @@ async function run(action,fields={}) {
       const response=await request(action,fields);
       if(response.result==='expired') return loginForm('expired');
       if(response.result!==action) return say(response.result);
-      if(action==='ship'){previewStore.setItem('yarnos.warp',fields.warp);previewStore.setItem('yarnos.consuming',fields.company)}
+      if(action==='ship'||action==='dispatchList'){previewStore.setItem('yarnos.warp',fields.warp);previewStore.setItem('yarnos.consuming',fields.company)}
       if(response.receipt)lastReceipt=response.receipt;
       if(response.queued)queuedMsg=true;
       if(action==='addMachines'||action==='saveMachine'){
@@ -120,7 +126,7 @@ root.addEventListener('submit',event=>{
   if(!form.dataset.action||busy)return;
   if(form.dataset.action==='pack'&&!standalone&&currentView?.entry&&pendingEntries().length&&navigator.onLine!==false)syncPending();
   if(form.dataset.action==='pack'&&form.elements.namedItem('batch')&&!form.elements.namedItem('batch').value&&!window.confirm(t('untagged')))return;
-  if(['voidSlip','steamLoss','payrun','settleBatch','closeBatch','resetSeries','finishYear','reopenYear','voidPack','payBalance','payVendor','payBill','ship','sale'].includes(form.dataset.action)&&!window.confirm(t('confirmPost')))return;
+  if(['dispatchList','allocate','collectSale','voidSlip','steamLoss','payrun','settleBatch','closeBatch','resetSeries','finishYear','reopenYear','voidPack','payBalance','payVendor','payBill','ship','sale'].includes(form.dataset.action)&&!window.confirm(t('confirmPost')))return;
   run(form.dataset.action,Object.fromEntries(new FormData(form)));
 });
 root.addEventListener('click',event=>{

@@ -67,15 +67,16 @@ function mountMill(page,data){
  case 'inventory':{
    const transit=[...b.transit.values()].filter(v=>v.left);
    const heat=[...b.heat.values()].filter(h=>h.left);
-   out=stockGrid+pair(F('heatMove',U+Q+G+N),F('steamLoss',ref(heat.map(h=>[h.id,[h.id,h.unit,h.q,kg(h.left)].join(' · ')]))+G+R))+
+   out=tracePanel()+stockGrid+pair(F('heatMove',U+Q+G+N),F('steamLoss',ref(heat.map(h=>[h.id,[h.id,h.unit,h.q,kg(h.left)].join(' · ')]))+G+R))+
     panel('heatStage',grid(['ref','unit','quality','weight'],heat.map(h=>[h.id,h.unit,h.q,kg(h.left)])))+log('heatMove','steamLoss')+pair(F('issue',U+Q+G+N,true)+F('adjust',U+Q+choose('bucket','inventory',[['raw',t('raw')],['wip',t('wip')]])+G+R),
     F('move',U+choose('to','to',f.units.map(u=>u.code))+Q+G+N)+F('receive',ref(transit.map(r=>[r.id,r.id+' → '+r.to+' '+r.q+' · '+kg(r.left)]))+G+N)+
-    F('allocate',serial+C+R)+F('sale',serial+C+name+num('kg','kg','','0.001',true)+V+N))+
-    panel('inTransit',grid(['ref','unit','to','quality','kg'],transit.map(r=>[r.id,r.unit,r.to,r.q,kg(r.left)])))+
-    panel('finished',grid(['serial','date','quality','companyName','weight','balance'],[...b.packed.values()].reverse().map(c=>[c.serial,c.date,c.spec,ownerOf(f,c),kg(c.g),kg(c.left)]),'labelPrint',[...b.packed.keys()].reverse()))+log('issue','adjust','move','receive','allocate','sale','voidPack');break
+    F('sale',serial+C+name+num('kg','kg','','0.001',true)+V+N))+
+    panel('receivable',grid(['ref','name','serial','value','balance'],by('sale').slice().reverse().map(r=>[r.id,r.name,r.serial,cash(r.value),cash(dueFor(f,r))])))+
+    pay('collectSale','sale')+panel('inTransit',grid(['ref','unit','to','quality','kg'],transit.map(r=>[r.id,r.unit,r.to,r.q,kg(r.left)])))+
+    panel('finished',grid(['serial','date','quality','companyName','weight','balance'],[...b.packed.values()].reverse().map(c=>[c.serial,c.date,c.spec,ownerOf(f,c),kg(c.g),kg(c.left)]),'labelPrint',[...b.packed.keys()].reverse()))+log('issue','adjust','move','receive','allocate','sale','collectSale','voidPack');break
  }
  case 'warping':
-  out=pair(F('ship',serial+box('warp','warp','text',previewStore.getItem('yarnos.warp')||'')+choose('company','companyName',f.companies,previewStore.getItem('yarnos.consuming'))+num('kg','kg','','0.001',true)+N,true)+F('returnKg',ref([...b.lots.values()].filter(l=>l.left).map(l=>[l.id,l.serial+' · '+l.warp+' · '+kg(l.left)]))+G+N),
+  out=scannedPanel(f)+manifestPanel(f)+pair(F('ship',serial+box('warp','warp','text',previewStore.getItem('yarnos.warp')||'')+choose('company','companyName',f.companies,previewStore.getItem('yarnos.consuming'))+num('kg','kg','','0.001',true)+N,true)+F('returnKg',ref([...b.lots.values()].filter(l=>l.left).map(l=>[l.id,l.serial+' · '+l.warp+' · '+kg(l.left)]))+G+N),
    F('consume',warp+Q+G+N)+F('countWarp',mon+warp+Q+G+N,true))+
    panel('balance',grid(['warp','quality','weight','month','difference'],[...b.warps.values()].map(w=>[w.machine,w.q,kg(w.grams),w.checked,w.variance==null?'':kg(w.variance)])))+panel('ship',grid(['date','serial','warp','companyName','cones','gross','weight'],by('ship').slice().reverse().map(r=>[r.date,r.serial,r.warp,r.company,r.cones,r.gross==null?'—':kg(r.gross),kg(r.g)])))+
    panel('warpBook',grid(['date','warp','quality','previous','weight','difference','usage'],by('countWarp').map(r=>{
@@ -86,7 +87,7 @@ function mountMill(page,data){
  case 'payroll':{
    const end=+today.slice(-2)>=15?month+'-15':plusDays(month+'-01',-1);
    const slips=by('payrun').slice().reverse();
-   out='<p class="guide">'+t('historyHold')+'</p>'+pair(F('payrun',W+choose('mode','payroll',[['regular',t('period')],['final',t('final')]])+when('start','fromDate',cycle(end).start)+when('end','toDate',end)+moneyBox('recovery','recovery',0)+hid('confirmed','')+'<div class="wide" id="quote"></div>',true,false),
+   out=payDesk(f,end)+'<p class="guide">'+t('historyHold')+'</p>'+pair(F('payrun',W+choose('mode','payroll',[['regular',t('period')],['final',t('final')]])+when('start','fromDate',cycle(end).start)+when('end','toDate',end)+moneyBox('recovery','recovery',0)+hid('confirmed','')+'<div class="wide" id="quote"></div>',true,false),
     F('absence',W+N)+F('advance',W+V+N)+pay('payBalance','payrun')+
     F('settleBatch',choose('worker','worker',opts(d.people.filter(p=>p.status==='staffLeft')))+M+S+choose('spec','twist',[...new Set(by('rate').map(r=>r.spec))])+G+R)+
     F('closeBatch',W+ref(batches(f).filter(r=>!r.closed).map(r=>[r.id,r.worker+' · '+r.date+' · '+kg(r.g)+' kg '+(r.spec||'')]))+R))+
@@ -113,8 +114,10 @@ function mountMill(page,data){
  case 'backup':out=backupPanel(data);break;
  }
  page.innerHTML=out;
- if(screen==='payroll')bindQuote(f);
+ if(screen==='payroll'){bindQuote(f);bindPayDesk(f)}
+ if(screen==='inventory')bindTrace(f,b);
  if(screen==='warping'){
+  bindScans(f,b);
   const ship=page.querySelector('form[data-action="ship"]');
   const scan=ship.elements.namedItem('serial'),info=document.createElement('p');info.className='wide';
   scan.parentElement.after(info);

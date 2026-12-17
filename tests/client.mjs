@@ -18,7 +18,7 @@ test('service worker contains all local dependencies and never caches API reques
  vm.runInContext(read('sw.js'),sw);
  const files=JSON.parse(vm.runInContext('JSON.stringify(files)',sw));
  assert.equal(files.length,new Set(files).size);
- assert.match(vm.runInContext('cacheName',sw),/^yarnos-release-31-/);
+ assert.match(vm.runInContext('cacheName',sw),/^yarnos-release-32-/);
  for(const [,path] of html.matchAll(/(?:href|src)="([^"]+)"/g))assert(files.includes('/'+path),path);
  for(const path of files.filter(v=>v!=='/'))assert(read(path.slice(1)).length);
  for(const path of ['/api/events','/access','/access/sync'])handled.fetch({request:{method:'GET',url:'https://unit.test'+path},respondWith(){assert.fail('API cached')}});
@@ -71,7 +71,7 @@ test('sealed offline upload works after UI lock and rejects tampering or another
      const input={as:identity,action:'pack',op:previewId(),client:clientId(),gross:'16.123',station:'private-test'};
      await enqueue({input,ts:Date.now()});lockQueue();
      assert.equal(pendingEntries().length,0);
-     await assert.rejects(unlockQueue(identity,'invalid',publicKey));
+     await unlockQueue(identity,'invalid',publicKey);assert.equal(lockedDrafts,1);assert.equal(pendingEntries().length,0);
      return {...disk.get(input.op),client:clientId()};
    })()`);
    assert(!JSON.stringify(item).includes('private-test'));
