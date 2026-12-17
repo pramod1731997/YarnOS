@@ -13,6 +13,7 @@ ctx.write=(k,html)=>{if(process.env.YARNOS_HTML)fs.writeFileSync(process.env.YAR
 vm.runInContext(String.raw`(async()=>{
  await startup;
  assert(setup&&root.innerHTML.includes('data-action="setup"'));
+ setLanguage('mr');setLanguage(undefined);assert.equal(language,'mr');setLanguage('en');
  assert(root.innerHTML.includes('3.3'));assert(!root.innerHTML.includes('name="label"'));
  const login={login:'owner',password:'account-1234'};
  await run('setup',login);
