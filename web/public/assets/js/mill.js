@@ -1,5 +1,5 @@
 // Shared domain layer. All stored weights are grams and amounts are paise.
-const millActions=['dispatchList','collectSale','voidSlip','heatMove','steamLoss','grade','rate','vendor','buy','payVendor','move','receive','issue','pack','resetSeries','allocate','ship','returnKg','consume','countWarp','absence','advance','settleBatch','closeBatch','payrun','payBalance','expense','electric','repairJob','finishJob','payBill','adjust','materials','sale','voidPack','labelPrint','opening','finishYear','reopenYear'];
+const millActions=['rpmCheck','dispatchList','collectSale','voidSlip','heatMove','steamLoss','grade','rate','vendor','buy','payVendor','move','receive','issue','pack','resetSeries','allocate','ship','returnKg','consume','countWarp','absence','advance','settleBatch','closeBatch','payrun','payBalance','expense','electric','repairJob','finishJob','payBill','adjust','materials','sale','voidPack','labelPrint','opening','finishYear','reopenYear'];
 const ledger=f=>f.ledger||[];
 // The event list is append-only. Index payment references once per revision.
 const paymentCache=new WeakMap();
@@ -199,6 +199,13 @@ function postMill(db,x,user,record){
  }
  if(x.note)e.note=clean(x.note,200);
  switch(kind){
+ case 'rpmCheck':{
+   const m=f.machines.find(m=>machineId(m)===x.mid);
+   insist(m&&['A','B'].includes(x.side)&&['owner','rpmEngineer'].includes(x.checkedBy));
+   unit(m.unit); e.mid=x.mid; e.side=x.side; e.checkedBy=x.checkedBy;
+   e.rpm=scaled(x.rpm,0,1,999999);
+   break
+ }
  case 'dispatchList':return dispatchList(f,b,e,x,record);
  case 'voidSlip':return reissue(f,e,x,record);
  case 'heatMove':

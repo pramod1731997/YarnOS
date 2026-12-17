@@ -1,6 +1,11 @@
 function notices(f,data,countOnly=false){
  const today=staffToday(),month=today.slice(0,7),items=[],b=books(f);
  const warn=(key,text,target)=>items.push(line(t(key),text,jump(target)));
+ const checks=rpmIndex(f);
+ for(const m of f.machines)for(const side of ['A','B']){
+   const key=machineId(m)+'-'+side;
+   if(m[side].state==='active'&&rpmNeeded(checks.get(key),today))warn('rpmDue',key,'service');
+ }
  if(seriesOf(f)<month)warn('resetSeries',seriesOf(f)+' → '+month,'packing');
  for(const q of rowsOf(f,'grade'))for(const u of f.units){
    const g=b.slot(u.code,q.q).raw;

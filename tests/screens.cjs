@@ -14,7 +14,7 @@ vm.runInContext(String.raw`(async()=>{
  await startup;
  assert(setup&&root.innerHTML.includes('data-action="setup"'));
  setLanguage('mr');setLanguage(undefined);assert.equal(language,'mr');setLanguage('en');
- assert(root.innerHTML.includes('3.3'));assert(!root.innerHTML.includes('name="label"'));
+ assert(root.innerHTML.includes('4.0'));assert(!root.innerHTML.includes('name="label"'));
  const login={login:'owner',password:'account-1234'};
  await run('setup',login);
  assert.equal(screen,'centre');assert(currentView.me.login==='owner');assert.match(currentView.devices[0].label,/^YOS-/);
@@ -26,6 +26,7 @@ vm.runInContext(String.raw`(async()=>{
     const html=el('page').innerHTML;write(k+"-"+l,html);assert(html&&!/undefined|NaN|\[object Object\]/.test(html),k);
     assert(!html.includes('onclick='));
     if(k==='centre')assert.equal((html.match(/class="stage s/g)||[]).length,4);
+    if(k==='centre'){for(const v of ['factory','analytics','overview']){dashView=v;home(el('page'),data.factory);const view=el('page').innerHTML; assert(view.includes('yd-'+v));assert(!/undefined|NaN|\[object Object\]/.test(view));write('dashboard-'+v+'-'+l,view)}} 
     if(k==='packing')assert(html.includes('id="bench"')&&html.includes('data-digit="⌫"'));
    }
   }

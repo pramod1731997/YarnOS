@@ -17,7 +17,12 @@ inService|In service from|चालू होने की तारीख|स�
 accountHelp|Use a company device for entries. Check unsynced cartons before signing out.|कंपनी के डिवाइस का उपयोग करें। साइन आउट से पहले सिंक जाँचें।|कंपनीचे उपकरण वापरा. बाहेर पडण्यापूर्वी समक्रमण तपासा.
 cartonCount|Cartons|कार्टन|कार्टन
 stationHint|Choose the matching batch for pre-weighed cones. Leave covered kg blank for the whole carton.|पहले तोले कोन का बैच चुनें। पूरे कार्टन के लिए वजन खाली छोड़ें।|आधी मोजलेल्या कोनची बॅच निवडा. पूर्ण कार्टनसाठी वजन रिकामे ठेवा.
-centre|Yarn flow|धागे का प्रवाह|सूत प्रवाह
+centre|Dashboard|डैशबोर्ड|डॅशबोर्ड
+rpmCheck|Record RPM|RPM दर्ज करें|RPM नोंदवा
+rpmDue|RPM check due|RPM जाँच बाकी|RPM तपासणी बाकी
+rpmBy|Checked by|जाँचकर्ता|तपासणारे
+rpmEngineer|Engineer|इंजीनियर|अभियंता
+rpmLog|Spindle RPM history|स्पिंडल RPM इतिहास|स्पिंडल RPM इतिहास
 atWarp|At warping|वार्पिंग पर|वार्पिंगवर
 catalog|Yarn & rates|धागा और दरें|सूत व दर
 purchases|Purchases|खरीद|खरेदी

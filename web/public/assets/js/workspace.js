@@ -105,7 +105,12 @@ function mountMill(page,data){
  }
  case 'service':{
    const active=by('repairJob').filter(j=>!by('finishJob').some(r=>r.ref===j.id));
-   out=pair(F('repairJob',M+S+R+moneyBox('value','value',0)+box('next','next','date','',true),true),
+   const rpmHistory=by('rpmCheck').slice().reverse().sort((a,b)=>b.date.localeCompare(a.date));
+   out=F('rpmCheck',choose('mid','machines',f.machines.map(machineId),dashMotor.mid)+
+     choose('side','motor',['A','B'],dashMotor.side)+choose('checkedBy','rpmBy',[['owner',t('owner')],['rpmEngineer',t('rpmEngineer')]])+
+     '<label>RPM<input type="number" name="rpm" min="1" max="999999" step="1" required></label>',!!dashMotor.mid)+
+     detail('rpmLog',grid(['date','machines','motor','rpmCheck','rpmBy','username'],rpmHistory.map(r=>[r.date,r.mid,r.side,r.rpm,t(r.checkedBy),r.actor])))+
+     pair(F('repairJob',M+S+R+moneyBox('value','value',0)+box('next','next','date','',true),true),
     F('finishJob',ref(active.map(j=>[j.id,j.mid+' · '+j.side+' · '+j.note]))+num('minutes','minutes','',1)+moneyBox('value','value',0)+R,true))+
     panel('repairJob',grid(['machines','motor','date','note','next'],active.map(r=>[r.mid,r.side,r.date,r.note,r.next])))+log('repairJob','finishJob');break
  }

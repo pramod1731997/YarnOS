@@ -1,8 +1,17 @@
-# YarnOS 3.3 · Factory Edition
+# YarnOS 4.0 · Factory Edition
 
 Local-first TFO inventory, production, dispatch and payroll. Runs in a browser with English, हिन्दी and मराठी controls. The shared server uses Node.js 24 and built-in SQLite. No npm install, Docker or cloud account is required.
 
-## Page tutorials in 3.3
+## Owner dashboard in 4.0
+
+* **Overview** opens at sign-in. Select a unit and yarn quality. The date controls packed net kg, carton counts, production mix, trends and latest receipts. The current day is partial. Voided cartons are excluded.
+* **Factory** shows both motors on each machine. Use **Shared** for machines with two different assigned workers. Expand A or B to see the worker, colour, temporary cover, recorded status and RPM. The illustration is schematic. Machine totals include combined cartons once. The existing machine editor and weighing desk remain available.
+* **Record RPM** opens Maintenance with the machine and motor selected. The owner enters the date, whole RPM and who checked it. Engineers need no login. Active motors with no reading or a reading at least seven days old appear in the due list. The latest measurement date wins. A later entry for the same day supersedes that reading and retains the history.
+* **Analytics** shows supplier balances, the seven-day packing trend, twist mix and estimated cost per kg. Costs use posted current-month figures for all qualities in each chosen unit. Missing expenses or unposted wages can understate costs. Warping stock covers all units.
+* Stock cover divides today's raw stock by the average daily kg issued to TFO over the last 14 complete calendar days. Review low-stock thresholds and cover of three days or less against pending deliveries. Short histories or bulk issues can skew this estimate. No use recorded gives a dash.
+* Machine states and stock are recorded balances. They do not infer uptime. On each device, sync queued cartons before refreshing to load the new version.
+
+## Page tutorials
 
 Select **How to use** beside the workspace status for a three-step guide to the current page. Owners can browse all 18 topics in the same window without changing a form. Entry accounts get the weighing tutorial, including when offline. Change the language in the header before opening a guide.
 

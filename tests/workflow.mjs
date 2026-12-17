@@ -68,6 +68,10 @@ try{
  const unit='U01',q='Q01',date='2026-10-01',company='Company A',mid='U01-M01';
  await own('addCompany',{name:company});await own('addCompany',{name:'Company B'});
  await own('addMachines',{unit,start:'1',count:'3',spindles:'400'});
+ const rpm={mid,date,side:'A',rpm:'9200',checkedBy:'rpmEngineer',op:randomUUID()};
+ await helper('rpmCheck',rpm,'denied');await own('rpmCheck',{...rpm,side:'AB'},'invalid');
+ await own('rpmCheck',{...rpm,rpm:'0'},'invalid');await own('rpmCheck',rpm);await own('rpmCheck',rpm);
+ assert.equal((await own('view')).factory.ledger.filter(e=>e.kind==='rpmCheck'&&e.rpm===9200).length,1);
  const machine={target:mid,revision:'1',spindles:'400',Aquality:q,Atpm:'800',Adirection:'S',Astate:'active',Bquality:q,Btpm:'800',Bdirection:'S',Bstate:'active'};
  await own('saveMachine',machine);
  const profile={unit,fullName:'Rama',role:'worker',colour:'Red',pay:'staffFixed',amount:'12000',status:'staffActive',date};

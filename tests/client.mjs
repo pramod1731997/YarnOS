@@ -18,7 +18,7 @@ test('service worker contains all local dependencies and never caches API reques
  vm.runInContext(read('sw.js'),sw);
  const files=JSON.parse(vm.runInContext('JSON.stringify(files)',sw));
  assert.equal(files.length,new Set(files).size);
- assert.match(vm.runInContext('cacheName',sw),/^yarnos-release-33-/);
+ assert.match(vm.runInContext('cacheName',sw),/^yarnos-release-40-/);
  for(const [,path] of html.matchAll(/(?:href|src)="([^"]+)"/g))assert(files.includes('/'+path),path);
  for(const path of files.filter(v=>v!=='/'))assert(read(path.slice(1)).length);
  for(const path of ['/api/events','/access','/access/sync'])handled.fetch({request:{method:'GET',url:'https://unit.test'+path},respondWith(){assert.fail('API cached')}});
@@ -80,4 +80,26 @@ test('sealed offline upload works after UI lock and rejects tampering or another
    assert.throws(()=>openEnvelope({...item,id:'forged'}));
    assert.throws(()=>openEnvelope({...item,payload:'damaged'}));
  }finally{(await import('../server/store.mjs')).close();rmSync(dir,{recursive:true,force:true})}
+});
+test('shared motors, packing by date, voids, cover, weekly readings and filtered totals',()=>{
+ run(`(()=>{
+   resetOverview();
+   const today='2026-12-17',date='2026-12-16',unit='U01',mid='U01-M01',q='Q1';
+   const A={state:'active',quality:q},B={state:'active',quality:'Q2'};
+   const f=initialFactory();
+   f.machines=[{unit,number:1,A,B}];
+   f.workforce={people:[{id:1},{id:2}],events:[{motor:mid+'-A',base:1},{motor:mid+'-B',base:1,cover:2}]};
+   const pack={kind:'pack',date,unit,mid,side:'AB',q,g:1000,value:100,spec:'Q1/1400/Z'};
+   const read={kind:'rpmCheck',date:'2026-12-10',mid,side:'A',rpm:9000};
+   f.ledger=[{kind:'opening',date,unit,q,g:17000,value:1700},{kind:'issue',date,unit,q,g:14000,value:1400},
+     {...pack,serial:'X'},{...pack,serial:'Y'},{...pack,serial:'Y',kind:'voidPack'},{...pack,date:today,serial:'Z'},
+     read,{...read,date:'2026-12-09',rpm:8500},{...read,side:'B',date:'2026-12-11'}];
+   const d=overviewData(f,today,date);
+   assert.equal(d.g,1000);assert.equal(d.daily.length,1);assert.equal(d.mix.get(pack.spec),1000);
+   assert(d.machines[0].shared);assert.equal(d.machines[0].g,1000);
+   assert.equal(d.motors[0].reading.rpm,9000);assert(d.motors[0].due);assert(!d.motors[1].due);
+   assert.equal(d.cover[0].days,3);assert(d.cover[0].low);
+   flowQ='Q2';assert.equal(overviewData(f,today,date).g,0);
+   flowUnit='U02';assert.equal(overviewData(f,today,date).machines.length,0);resetOverview();
+ })()`)
 });

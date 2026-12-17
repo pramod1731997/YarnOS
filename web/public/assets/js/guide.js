@@ -9,9 +9,9 @@ login:[
 'ऊपर भाषा चुनें।|अपना यूज़रनेम और पासवर्ड डालें।|साइन इन करें। ब्राउज़र की पहचान अपने आप होगी।|नए कर्मचारी मालिक से लॉगिन लें। पहली बार इंटरनेट से जुड़कर साइन इन करें।',
 'वर भाषा निवडा.|तुमचे वापरकर्तानाव आणि पासवर्ड भरा.|साइन इन करा. ब्राउझरची ओळख आपोआप होईल.|नवीन कर्मचाऱ्यांनी मालकाकडून लॉगिन घ्यावे. पहिल्यांदा इंटरनेट सुरू असताना साइन इन करा.'],
 centre:[
-'Choose a unit and yarn quality to trace stock.|Follow the quantities from raw yarn to packed cartons.|Open a stage to inspect the register behind its total.|Warping includes all units for the selected quality.',
-'स्टॉक देखने के लिए यूनिट और धागे की क्वालिटी चुनें।|कच्चे धागे से पैकिंग तक हर चरण का वजन देखें।|किसी चरण का रजिस्टर खोलकर कुल वजन जाँचें।|वार्पिंग में चुनी हुई क्वालिटी की सभी यूनिट शामिल हैं।',
-'साठा पाहण्यासाठी युनिट आणि धाग्याची गुणवत्ता निवडा.|कच्च्या धाग्यापासून पॅकिंगपर्यंत प्रत्येक टप्प्याचे वजन पाहा.|टप्पा उघडून त्याच्या नोंदी तपासा.|वार्पिंगमध्ये निवडलेल्या गुणवत्तेची सर्व युनिट येतात.'],
+'Choose a unit, quality and packing date. Stock and assignments always show current records.|Open Factory to inspect each motor. Record weekly RPM in Maintenance.|Analytics shows net packing, stock use and outstanding bills.|Warping covers all units. Motor status is manually entered.',
+'यूनिट, क्वालिटी और पैकिंग तारीख चुनें। स्टॉक और काम का बँटवारा वर्तमान है।|फैक्टरी में मोटर देखें। रखरखाव में हर सप्ताह RPM भरें।|विश्लेषण में शुद्ध पैकिंग, खपत और बकाया देखें।|वार्पिंग सभी यूनिट का है। मोटर स्थिति मैन्युअल है।',
+'युनिट, गुणवत्ता आणि पॅकिंग तारीख निवडा. साठा व कामाचे वाटप सध्याचे आहे.|कारखान्यात मोटर पाहा. देखभालीत दर आठवड्याला RPM नोंदवा.|विश्लेषणात निव्वळ पॅकिंग, वापर व बाकी पाहा.|वार्पिंग सर्व युनिटचे आहे. मोटर स्थिती हाताने नोंदवली जाते.'],
 floor:[
 'Select the unit and find the machine number.|Check motors A and B separately for quality, twist and worker.|Edit a motor or select a ready station to start packing.|Machine 1 can exist in both units. Check the unit code.',
 'यूनिट और मशीन नंबर चुनें।|मोटर A और B की क्वालिटी, ट्विस्ट और कर्मचारी अलग-अलग जाँचें।|मोटर की सेटिंग बदलें या तैयार स्टेशन से पैकिंग शुरू करें।|दोनों यूनिट में मशीन 1 हो सकती है। यूनिट कोड देखें।',
@@ -49,9 +49,9 @@ costs:[
 'यूनिट और बिल की अवधि चुनें।|मीटर की कुल यूनिट, बिल की राशि और TFO का प्रतिशत भरें।|भुगतान और बाकी खर्च अलग दर्ज करें।|₹10,000 के बिल में 40% हिस्सा हो तो TFO का खर्च ₹4,000 है।',
 'युनिट आणि बिलाचा कालावधी निवडा.|मीटरचे एकूण युनिट, बिल व TFO चा टक्का भरा.|देयके आणि इतर खर्च वेगळे नोंदवा.|₹१०,००० च्या बिलात ४०% वाटा असल्यास TFO चा खर्च ₹४,००० आहे.'],
 service:[
-'Find the machine and affected motor.|Open a repair and describe the fault.|When complete, record downtime, additional cost and next service date.|Keep the monthly engineer fee separate from extra repair charges.',
-'मशीन और खराब मोटर चुनें।|मरम्मत खोलकर खराबी लिखें।|काम पूरा होने पर बंद समय, अतिरिक्त खर्च और अगली सर्विस तारीख भरें।|मासिक इंजीनियर शुल्क को अतिरिक्त खर्च में दोबारा न जोड़ें।',
-'मशीन व खराब मोटर निवडा.|दुरुस्तीची नोंद करून बिघाड लिहा.|काम झाल्यावर बंद वेळ, जादा खर्च व पुढील सेवेची तारीख भरा.|मासिक अभियंता शुल्क जादा खर्चात पुन्हा धरू नका.'],
+'Record weekly RPM for motor A or B and select who checked it.|Open a repair and describe the fault.|When complete, record downtime, additional cost and next service date.|Keep the monthly engineer fee separate from extra repair charges.',
+'मोटर A या B का साप्ताहिक RPM और जाँचकर्ता दर्ज करें।|मरम्मत खोलकर खराबी लिखें।|काम पूरा होने पर बंद समय, अतिरिक्त खर्च और अगली सर्विस तारीख भरें।|मासिक इंजीनियर शुल्क को अतिरिक्त खर्च में दोबारा न जोड़ें।',
+'मोटर A किंवा B चे साप्ताहिक RPM व तपासणारे नोंदवा.|दुरुस्तीची नोंद करून बिघाड लिहा.|काम झाल्यावर बंद वेळ, जादा खर्च व पुढील सेवेची तारीख भरा.|मासिक अभियंता शुल्क जादा खर्चात पुन्हा धरू नका.'],
 reports:[
 'Set the reporting dates.|Compare company purchases, assigned production and cost per kg.|Investigate unassigned cartons before printing or exporting.|If output exceeds purchases, check opening stock, transfers and ownership records.',
 'रिपोर्ट की तारीखें तय करें।|कंपनी की खरीद, आवंटित उत्पादन और प्रति किलो लागत मिलाएँ।|प्रिंट या एक्सपोर्ट से पहले बिना आवंटन वाले कार्टन जाँचें।|उत्पादन खरीद से अधिक हो तो शुरुआती स्टॉक, ट्रांसफर और हिस्से देखें।',
