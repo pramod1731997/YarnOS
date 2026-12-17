@@ -127,7 +127,7 @@ function home(page,f){
    body='<div class="yd-split">'+card(labels.factory,action(t('motorRun'),active+' / '+d.motors.length,'data-dash="factory"')+
     action(w('Shared machines','साझा मशीनें','सामायिक मशीन'),shared,'data-filter="shared"')+action(t('packed'),kgText(d.g),'data-dash="analytics"'),tab('factory',machineCount+' ↗'))+tasks+'</div>'+
     floorCards()+productionTrend(d.packs,date)+stages+panel('latest',receiptTable(d.daily.slice(-4)))+
-    '<div class="quick">'+['packing','inventory','warping','payroll'].map(jump).join('')+'</div>';
+    '<div class="quick">'+['insights','packing','inventory','warping','payroll'].map(jump).join('')+'</div>';
  }
  page.innerHTML='<div class="yd yd-'+dashView+'">'+heading+'<div class="yd-band">'+summary+'</div>'+body+'</div>';
  if(!livePacks(f).length&&dashView==='overview')page.insertAdjacentHTML('afterbegin',setupSteps(f));

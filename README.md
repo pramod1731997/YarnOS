@@ -1,4 +1,25 @@
-# YarnOS 4.2 · Factory Edition
+# YarnOS 5.0 · Factory Edition
+
+Open **Planning & review** from the owner dashboard. Sync offline cartons before updating tablets. Existing databases, serial prefixes, accounts and payment history stay in place. Practice mode is temporary and clears on reload.
+
+## Running the factory
+
+1. **Accounts** lets the founding administrator add owners. Choose one company for access to its purchases, payments, quotes, bookings and reconciliation. Supplier and quality names and unit codes are common. Choose all factory operations for shared staff, machine, ledger, payroll and reporting access. Only the administrator manages users, devices, external alert preferences and full backups. Changing owner scope revokes registered devices. Review and approve them again under Devices when appropriate.
+2. **Corrections** lets an owner select a record, revise an amount or applicable due date and supply a reason. Purchases, expenses, electricity, maintenance, sales, payments, quotes and bookings have safeguards. Historical amounts cannot be changed after dependent stock consumption, booking delivery or financial close. Posted cartons use void and reweigh. Pay corrections use the reviewed slip and rate workflows. A correction preserves the original row and adds an audit entry.
+3. **Motor capacity** assumes continuous operation, half the machine spindles on each motor and two twists per revolution. Estimated kg/day = 2 × RPM × 1440 × motor spindles × denier ÷ TPM ÷ 9,000,000. Record weekly RPM and enter denier under Purchase plan. Ratios use the previous seven complete days of packing and current settings. They are approximate, especially after changes or heat-setting delays.
+4. **Quotes & bookings** keeps separate supplier price histories. Enter pre-tax prices and GST percentage. A booking creates no payable. Record each delivery against its booking with matching unit, company, vendor, quality and agreed total before GST. GST increases supplier dues. Stock valuation uses pre-tax cost. Cancel any unfilled remainder with a reason.
+5. **Financial year reconciliation** shows opening plus purchases less allocated production by company and quality. The shortfall estimate projects the last 30 calendar days to March 31 without adding unreceived bookings. Inspect unallocated cartons and check actual balances before closing in Reports.
+6. **Costs & sales margins** estimates delivered sales margins from yarn value plus the unit's posted monthly processing cost per packed kg. Costs are provisional until all slips and expenses have posted. Each grouping repeats the same production. Do not sum across groups. Record TFO share including heat when entering the bill. Enter the heat subset and other shares in Allocate electricity. These are owner estimates where there are no submeters.
+7. **Daily summary** shows the last seven dates by unit. Purchase plan uses 14 complete days of issues, target coverage, lead time, raw stock and open bookings. Each unit-quality budget is independent. Check stale prices and overdue deliveries before relying on suggested quantities.
+8. **Worker trends** compares weekly kg and twist-equivalent output. Combined motor cartons are split only for motor estimates. Worker wages are unchanged.
+9. **Weight review** flags confirmed exceptions. With five or more comparable cartons, it uses up to 30 prior per-cone weights, a median and a tolerance of at least 15%. Optional one-line or two-line markings distinguish temporary colour overlaps.
+10. **Waste register** records raw and TFO losses and includes heat losses. This area also shows backup freshness and administrator notification options. The optional daily webhook sends yesterday's aggregate production once per day after the chosen IST hour. External delivery requires a configured server destination. Pair a Windows receiver separately and verify its local disk.
+
+## Automatic release
+
+The GitHub workflow tests pull requests and main on Node 24. Only the current main revision can deploy after successful tests. The Azure identity uses GitHub federation, with VM read and run-command permissions on vm-yarnos. Maintain strict control of main and workflow changes. The release job stages checked chunks, boots a trial server, verifies a SQLite snapshot before replacing the application, checks the HTTPS site and checks database integrity. It restores the previous application on activation failure. The snapshot stays on the VM. Review disk use and retain independent backups. An old version may lack current access restrictions. Never downgrade across authorization changes with scoped users active.
+
+## Earlier features
 
 ## Editing factory settings
 

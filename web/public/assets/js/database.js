@@ -50,8 +50,10 @@ async function localRequest(input, serverDb, persist) {
   const {salt,proof,...me}=user;
   me.device=device.id;
   if(action==='view') {
+    if(user.scope&&user.scope!=='*')return {me,business:companyView(db.factory,user.scope)};
     if(user.role!=='owner') return {me,entry:entryView(db.factory,user)};
-    return {me,factory:db.factory,units:db.factory.units.map(u=>u.code),users:db.users.map(({login,unit,role,enabled})=>({login,unit,role,enabled})),
+    if(!isAdmin(user))return {me,factory:db.factory,units:db.factory.units.map(u=>u.code),users:db.users.filter(u=>u.role!=='owner').map(({login,unit,role,enabled,scope})=>({login,unit,role,enabled,scope})),devices:[],logs:db.logs.filter(e=>millActions.includes(e.action)).slice(0,500)};
+    return {me,factory:db.factory,units:db.factory.units.map(u=>u.code),users:db.users.map(({login,unit,role,enabled,scope})=>({login,unit,role,enabled,scope})),
       devices:db.devices,logs:db.logs.slice(0,500)};
   }
   if(action==='logout') {
@@ -62,6 +64,14 @@ async function localRequest(input, serverDb, persist) {
     user.language=input.language;
     return record('language',input.language);
   }
+  if(user.scope&&user.scope!=='*'&&!companyAllowed(db.factory,user.scope,input))return {result:'denied'};
+  if(action==='ownerScope'){
+    const other=db.users.find(u=>u.role==='owner'&&u.admin===false&&u.login===target);
+    if(!isAdmin(user)||!other||!input.note?.trim()||!validScope(db.factory,input.scope))return {result:'denied'};
+    const before=other.scope;other.scope=input.scope;other.enabled=input.enabled==='yes';
+    for(const d of db.devices)if(d.login===target&&d.state==='approved')d.state='revoked';
+    return record(action,target,user.login,undefined,{before,scope:other.scope,reason:input.note});
+  }
   if(millActions.includes(action))return postMill(db,input,user,record);
   if(user.role!=='owner') return {result:'denied'};
   if(staffActions.includes(action)&&input.date&&locked(db.factory,input.date))return {result:'yearLock'};
@@ -69,8 +79,9 @@ async function localRequest(input, serverDb, persist) {
     const old=staffData(db.factory).people.find(p=>p.id===input.id);
     if(old&&old.status!=='staffLeft'&&rowsOf(db.factory,'payrun').some(r=>r.worker===old.id&&r.end>=input.date))return {result:'paidLock'};
   }
-  if(staffActions.includes(action)) return changeStaff(db,input,record);
+  if(staffActions.includes(action)) return changeStaff(db,input,record,user.login);
   if(factoryActions.includes(action)) return changeFactory(db.factory,input,record);
+  if(!isAdmin(user))return {result:'denied'};
   if(action==='disable'||action==='enable') {
     const staff=db.users.find(u=>u.login===target && u.role!=='owner');
     if(!staff) return {result:'invalid'};

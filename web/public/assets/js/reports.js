@@ -1,6 +1,10 @@
 function notices(f,data,countOnly=false){
  const today=staffToday(),month=today.slice(0,7),items=[],b=books(f);
  const warn=(key,text,target)=>items.push(line(t(key),text,jump(target)));
+ if(isAdmin(data.me)&&!standalone&&(!data.lastCopy||Date.now()-Date.parse(data.lastCopy)>36*3600000))warn('lastCopy',data.lastCopy||'—','backup');
+ if(isAdmin(data.me)&&data.paired&&(!data.paired.lastFetched||Date.now()-Date.parse(data.paired.lastFetched)>48*3600000))warn('pcTransfer',data.paired.lastFetched||'—','backup');
+ for(const o of rowsOf(f,'booking'))if(o.due<=today&&pendingOrder(f,o))warn('booking',o.bill+' · '+kg(pendingOrder(f,o))+' kg','insights');
+ for(const p of plan5(f,today))if(p.urgent)warn('plan5',p.p.unit+' · '+p.p.q+' · '+kg(p.gap)+' kg','insights');
  const checks=rpmIndex(f);
  for(const m of f.machines)for(const side of ['A','B']){
    const key=machineId(m)+'-'+side;

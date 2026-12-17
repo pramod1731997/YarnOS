@@ -30,3 +30,33 @@ jobs:
           done
       - name: Test inventory, payroll, offline packing and backups
         run: node --test tests/*.mjs tests/*.cjs
+      - name: Validate release scripts
+        run: CHECK_ONLY=1 bash tools/release/deploy.sh
+
+  deploy:
+    name: Release to vm-yarnos
+    needs: test
+    if: github.repository == 'pramod1731997/YarnOS' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: yarnos-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify that the tested revision is still main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha)" = "$GITHUB_SHA"
+      - uses: azure/login@v2
+        with:
+          client-id: 45ef09f7-8a20-433c-b14c-523143055e97
+          tenant-id: e46fd928-3ea4-400c-b3b6-a37891e3dbb9
+          subscription-id: ddcb7bbf-b46c-45ab-af79-c4eca228dd48
+      - name: Stage, verify database backup, activate and test HTTPS
+        run: bash tools/release/deploy.sh

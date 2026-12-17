@@ -33,7 +33,7 @@ function loginForm(message='') {
   editId='';
   screen='centre'; resetOverview();
   const action=setup?'setup':'login';
-  root.innerHTML=`<div class="welcome"><div><div class="authart">${ill(0)}${ill(1)}${ill(2)}</div><h1>YarnOS</h1><p>${t('edition')} · 4.2</p></div><section class="auth"><h1>${t(action)}</h1><form data-action="${action}">
+  root.innerHTML=`<div class="welcome"><div><div class="authart">${ill(0)}${ill(1)}${ill(2)}</div><h1>YarnOS</h1><p>${t('edition')} · 5.0</p></div><section class="auth"><h1>${t(action)}</h1><form data-action="${action}">
     ${credentials(setup)}
     ${setup&&!standalone ? field('key','setup','password','autocomplete="off"'):''}
     <button class="primary">${t(action)}</button></form></section></div>`;
@@ -46,16 +46,20 @@ async function accountRequest(db, input, user, record) {
   const labelFor=id=>input.label?.trim() || 'YOS-'+id.slice(0,8).toUpperCase();
   const login = input.login?.trim().toLowerCase();
   const account = db.users.find(u => u.login === login);
+  if(typeof password!=='string'||!login)return {result:'invalid'};
   if (!/^[a-z0-9._-]{3,40}$/.test(login) || password.length<10 || password.length>128) return {result:'invalid'};
   if(action==='add' || action==='setup') {
     const owner = action==='setup';
     if(owner ? db.users.length : user?.role!=='owner') return {result:'denied'};
-    if(!owner && (!['worker','helper'].includes(role) || !db.factory.units.some(u=>u.code===unit))) return {result:'invalid'};
+    const elevated=!owner&&role==='owner';
+    if(!owner&&!isAdmin(user))return {result:'denied'};
+    if(elevated&&(!isAdmin(user)||!validScope(db.factory,input.scope)||!input.note?.trim()))return {result:'denied'};
+    if(!owner && !elevated && (!['worker','helper'].includes(role) || !db.factory.units.some(u=>u.code===unit))) return {result:'invalid'};
     if(account) return {result:'duplicate'};
     const salt = previewId();
     const proof = await passwordProof(password,salt);
-    db.users.push({login,role:owner?'owner':role,unit:owner?null:unit,language:input.language,enabled:true,salt,proof});
-    if(!owner) return record('add',login);
+    db.users.push({login,role:owner?'owner':role,unit:owner||elevated?null:unit,...(elevated?{scope:input.scope,admin:false}:{}),language:input.language,enabled:true,salt,proof});
+    if(!owner) return record('add',login,user.login,undefined,elevated?{reason:input.note,scope:input.scope}:{});
     const id = previewId();
     db.devices.push({id,login,label:labelFor(id),state:'approved',client:input.client});
     const response = record('setup',id);

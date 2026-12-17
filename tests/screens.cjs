@@ -14,13 +14,14 @@ vm.runInContext(String.raw`(async()=>{
  await startup;
  assert(setup&&root.innerHTML.includes('data-action="setup"'));
  setLanguage('mr');setLanguage(undefined);assert.equal(language,'mr');setLanguage('en');
- assert(root.innerHTML.includes('4.2'));assert(!root.innerHTML.includes('name="label"'));
+ assert(root.innerHTML.includes('5.0'));assert(!root.innerHTML.includes('name="label"'));
  const login={login:'owner',password:'account-1234'};
  await run('setup',login);
  assert.equal(screen,'centre');assert(currentView.me.login==='owner');assert.match(currentView.devices[0].label,/^YOS-/);
  for(const data of [currentView,fixture].filter(Boolean)){
   for(const l of ['en','hi','mr']){
    data.me.language=l;el('role').value='worker';el('pay').value='staffFixed';el('unit').value='U01';
+   for(const tab of ['digest5','plan5','motors5','margin5','waste5','supply5','annual5','log5']){section5=tab;screen='insights';draw(data);assert(!/undefined|NaN|\[object Object\]/.test(el('page').innerHTML),tab)}
    for(const k of [...millScreens,'factory','floor','workers','people','activity','devices']){
     screen=k;draw(data);
     const html=el('page').innerHTML;write(k+"-"+l,html);assert(html&&!/undefined|NaN|\[object Object\]/.test(html),k);

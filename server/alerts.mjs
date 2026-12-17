@@ -24,7 +24,7 @@ export async function notify(code,detail='',test=false){
  }
 }
 export function inspectAlerts(f){
- if(!configured()||!f)return;
+ if(!configured()||!f||f.ledger?.findLast(r=>r.kind==='prefs5')?.alerts===false)return;
  const balances=new Map(),levels=new Map(),counts=new Map();
  const day=d=>d.toISOString().slice(0,10);
  const today=day(new Date(Date.now()+19800000));
