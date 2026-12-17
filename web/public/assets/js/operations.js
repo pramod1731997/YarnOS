@@ -188,7 +188,9 @@ function reviewPeriod(f,end){
    const final=p.status==='staffLeft'&&p.date<=end;
    const row={p,posted,final,start:p.joined>start?p.joined:start,end:final?p.date:end};
    if(posted){
-     row.earned=posted.earned;row.open=dueFor(f,posted);
+     // A final slip can span several periods. Count it once, in its closing period.
+     row.carried=posted.end>end;
+     row.earned=row.carried?null:posted.earned;row.open=row.carried?0:dueFor(f,posted);
    }else if(!final){
      try{row.earned=payQuote(f,p,row.start,end).earned}
      catch(err){row.error=err.rule||'invalid'}
@@ -211,14 +213,15 @@ function bindPayDesk(f){
  const form=el('quote').closest('form'),get=k=>form.elements.namedItem(k);
  function display(end){
    if(!end)return;
+   if(!end){picker.value=get('end').value;return}
    const c=cycle(end);if(c.end>today){picker.value=get('end').value;return say('payRange')}
    picker.value=c.end;
    const list=reviewPeriod(f,c.end);
    const drafts=list.filter(r=>!r.posted&&!r.final&&r.earned!=null);
    const posted=list.filter(r=>r.posted);
    const labels=['worker','unit','wages','advance','payAction'];
-   const rows=list.map(({p,posted,final,earned,error,open})=>{
-     const status=posted?open?cash(open):t('settled'):error?t(error):final?t('final'):t('unposted');
+   const rows=list.map(({p,posted,final,earned,error,open,carried})=>{
+     const status=carried?t('final')+' · '+posted.end:posted?open?cash(open):t('settled'):error?t(error):final?t('final'):t('unposted');
      return [p.id+' · '+p.name,personAt(p,c.end)?.unit||p.unit,earned==null?'—':cash(earned),cash(advanceLeft(f,p.id)),status];
    });
    slot.innerHTML='<p>'+c.start+' — '+c.end+' · '+t('due')+' '+c.due+'</p>'+

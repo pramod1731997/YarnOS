@@ -1,6 +1,17 @@
-# YarnOS 3.1 · Production Hardened Edition
+# YarnOS 3.2 · Factory Edition
 
 Local-first TFO inventory, production, dispatch and payroll. Runs in a browser with English, हिन्दी and मराठी controls. The shared server uses Node.js 24 and built-in SQLite. No npm install, Docker or cloud account is required.
+
+## Daily work in 3.2
+
+* **Dashboard** compares seven days of net packing against the previous week. Check setup reminders before giving a helper the tablet.
+* **Inventory** finds a carton by serial or barcode. Review its history and assign exact kilograms to one or more companies. The total must match the carton. This changes ownership reporting while retaining a single physical carton.
+* **Warping** collects up to 100 scans for a single dispatch. Check the list, submit once and print the manifest. If a carton changed on another device, resolve the conflict and resubmit the batch. No partial dispatch is posted.
+* **Payroll** lets you choose a date in either half of the month, check staff and review slips before payment. The 1st–15th is due on the 26th. The 16th through month end is due on the 11th of the next month. Review final settlements separately.
+* Record **customer receipts** against sales and review the remaining balance. Search the activity log to check who posted an entry.
+* **Backups** adds a passphrase-protected download and an optional [Windows receiver](docs/ADMIN_SETUP.md#windows-backup-receiver). Pair it on the factory PC before relying on nightly local copies.
+
+For a shared upgrade from 3.1, keep the existing data directory, keys and environment. Replace the server and web code together while the service is stopped. After restarting, refresh each device and confirm it shows 3.2. Do not clear browser data with pending cartons.
 
 **Start a trial** by opening this folder in VS Code and choosing **F5 → YarnOS · Single device**. For a shared database, run **Start-YarnOS.cmd**, visit http://127.0.0.1:8787 and use the first owner setup key in the terminal. Browser-only records and shared records are separate. Import old browser data before creating a server owner.
 

@@ -15,3 +15,5 @@
 In Payroll choose **Void and reissue payslip**. Verify the slip reference and enter the signed rupee difference and reason. A positive amount increases earnings. Enter -125.50 to reduce earnings by ₹125.50. An adjustment applies to the slip's posting unit. Check multi-unit allocations before use.
 
 The original record remains in history. A VOIDED event links it to the replacement and records actor, timestamp, reason and amount. Only the active slip counts for earnings and advance recovery. Prior payments carry forward. A correction cannot reduce the net amount below what was already paid or create a negative unit earning. Check the outstanding balance before recording the next payment. A locked year must be reviewed by the owner before correction. Correct a replacement by its new reference.
+
+A final clearance can cover several half-months. Payday review links earlier periods to the final slip and counts the full amount only in the period containing the clearance end date.
