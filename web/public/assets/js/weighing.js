@@ -1,5 +1,5 @@
 function packingPage(page,view,owner,f){
- const opts=view.pool.map(i=>[i.key,[i.mid,i.side,i.colour,i.spec].join(' · ')]);
+ const opts=view.pool.map(i=>[i.key,[i.transfer||'',i.mid,i.side,i.colour,i.spec].join(' · ')]);
  const final=view.batches.filter(v=>v.final);
  const input='<div id="scaleRow"><button type="button" id="scaleButton" hidden>'+t('scaleConnect')+'</button><small id="scaleStatus" aria-live="polite">'+t('scaleManual')+'</small></div>'+when()+choose('station','station',opts.concat(final.map(b=>['exit:'+b.id,t('final')+' '+b.id+' · '+b.worker])))+
  num('cones','cones',15,1).replace('min="0"','min="1"')+num('gross','gross')+num('tare','tare')+
@@ -23,7 +23,7 @@ function packingPage(page,view,owner,f){
  function preview(){
    const a=pool.find(i=>i.key===get('station').value);
    const g=a?Math.round(get('gross').value*1000)-Math.round(get('tare').value*1000)-get('cones').value*a.tube:0;
-   const valid=g>0&&get('tare').value!==''&&Number(get('cones').value)>0;
+   const valid=g>0&&Number(get('tare').value)>0&&Number(get('cones').value)>0;
    el('totalKg').textContent=valid?kg(g)+' kg':'— kg';
    form.querySelector('button.primary').disabled=!valid;
    el('netRead').innerHTML=ill(2)+(a?'<div>'+E(a.spec)+'<br>'+t('tube')+' '+kg(a.tube)+'</div>':'');
@@ -47,7 +47,7 @@ function packingPage(page,view,owner,f){
    const key=get('station').value,s=view.pool.find(r=>r.key===key);
    const source=pool.find(i=>i.key===key);
    const heated=(view.heat||[]).filter(h=>h.unit===source?.unit&&h.q===source?.spec.split('/')[0]);
-   el('heatChoice').innerHTML=heated.length?choose('heat','heatStage',heated.map(h=>[h.id,h.id+' · '+kg(h.left)+' kg']),'',true):'';
+   el('heatChoice').innerHTML=source?.transfer?hid('heat',source.transfer):heated.length?choose('heat','heatStage',heated.map(h=>[h.id,h.id+' · '+kg(h.left)+' kg']),'',true):'';
    const batchesHere=view.batches.filter(b=>!b.final&&b.worker===s?.worker);
    el('batchChoice').innerHTML=key.startsWith('exit:')?hid('batch',key.slice(5)):
     batchesHere.length?'<p>'+t('stationHint')+'</p>'+choose('batch','batch',[['',t('normal')],...batchesHere.map(b=>[b.id,b.date+' · '+b.worker+(b.left==null?'':' · '+kg(b.left)+' kg')])],'',false).replace('required','')+num('covered','covered','','0.001',true):'';

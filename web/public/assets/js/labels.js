@@ -15,6 +15,7 @@ function sticker(c,count=0){
  return '<div class="sticker"><b>'+escapeText(c.serial)+'</b><div>'+escapeText(c.date)+(count?' <strong class="badge">'+t('reprint')+' #'+count+' (R'+count+')</strong>':'')+' &nbsp; '+escapeText(twist)+' '+escapeText(dir)+' · '+escapeText(c.cones)+' '+t('cones')+'</div><div>'+t('gross')+' '+kg(c.gross)+' &nbsp; '+t('weight')+' '+kg(c.g)+'</div>'+barcode(c.serial)+'</div>';
 }
 function printBlock(html,label=false){
+ if(practice)return say('trialOnly');
  const host=el('paper');
  host.innerHTML=(label?'<style>@page { size:100mm 75mm; margin:0 }</style>':'')+html;
  const dialog=el('viewer');

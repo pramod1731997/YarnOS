@@ -67,7 +67,8 @@ try{
  await helper('backupNow',{},'denied');
  const unit='U01',q='Q01',date='2026-10-01',company='Company A',mid='U01-M01';
  await own('addCompany',{name:company});await own('addCompany',{name:'Company B'});
- await own('addMachines',{unit,start:'1',count:'3',spindles:'400'});
+ await own('grade',{date,q,tube:'0.020',low:'20',name:'Yarn'});
+ await own('addMachines',{unit,start:'1',count:'3',spindles:'400',created:date});
  const rpm={mid,date,side:'A',rpm:'9200',checkedBy:'rpmEngineer',op:randomUUID()};
  await helper('rpmCheck',rpm,'denied');await own('rpmCheck',{...rpm,side:'AB'},'invalid');
  await own('rpmCheck',{...rpm,rpm:'0'},'invalid');await own('rpmCheck',rpm);await own('rpmCheck',rpm);
@@ -80,7 +81,6 @@ try{
  const worker='W0001';
  const assign=(side,mode,d=date)=>own('staffAssign',{version:String(version++),id:worker,mode,motor:mid+'-'+side,date:d});
  await assign('A','staffRegular');await assign('B','staffRegular');
- await own('grade',{date,q,tube:'0.020',low:'20',name:'Yarn'});
  await own('rate',{date,q,tpm:'800',direction:'S',rate:'3.25'});
  const vendor=await own('vendor',{date,name:'Mill'});
  const invoice=await own('buy',{date,unit,q,ref:vendor.id,company,kg:'200',value:'20000',bill:'Inv1',due:'2026-11-01'});

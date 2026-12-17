@@ -14,7 +14,7 @@ vm.runInContext(String.raw`(async()=>{
  await startup;
  assert(setup&&root.innerHTML.includes('data-action="setup"'));
  setLanguage('mr');setLanguage(undefined);assert.equal(language,'mr');setLanguage('en');
- assert(root.innerHTML.includes('4.1'));assert(!root.innerHTML.includes('name="label"'));
+ assert(root.innerHTML.includes('4.2'));assert(!root.innerHTML.includes('name="label"'));
  const login={login:'owner',password:'account-1234'};
  await run('setup',login);
  assert.equal(screen,'centre');assert(currentView.me.login==='owner');assert.match(currentView.devices[0].label,/^YOS-/);

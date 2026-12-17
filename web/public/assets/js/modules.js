@@ -35,6 +35,36 @@ service|Maintenance|रखरखाव|देखभाल
 reports|Reports|रिपोर्ट|अहवाल
 alerts|Alerts|सूचनाएँ|सूचना
 backup|Backup|बैकअप|बॅकअप
+heatTo|Heating and packing unit (optional)|हीटिंग व पैकिंग यूनिट|हीटिंग व पॅकिंग युनिट
+sourceMotor|Source motor for transfer|ट्रांसफर के लिए मूल मोटर|हस्तांतरणासाठी मूळ मोटर
+packLimit|Check cone count and carton tare.|कोन संख्या और खाली कार्टन जाँचें।|कोन संख्या व रिकामे कार्टन तपासा.
+hasHeat|Heat setting|हीट सेटिंग|हीट सेटिंग
+heatYes|Available|उपलब्ध|उपलब्ध
+heatNo|Unavailable|उपलब्ध नहीं|उपलब्ध नाही
+powerRating|Motor rating|मोटर क्षमता|मोटर क्षमता
+powerUnit|HP or kW|HP या kW|HP किंवा kW
+fullCone|Full cone kg with tube|ट्यूब सहित पूरा कोन किलो|ट्यूबसह पूर्ण कोन किलो
+confirmWeight|This matches a recent carton or the weight looks unusual. Have you checked the scale and carton?|वजन असामान्य या पिछली एंट्री जैसा है। जाँच लिया है?|वजन असामान्य किंवा मागील नोंदीसारखे आहे. तपासले का?
+gradeEdit|Save quality changes|गुणवत्ता बदलाव सहेजें|गुणवत्तेतील बदल जतन करा
+companyEdit|Save company name|कंपनी नाम सहेजें|कंपनी नाव जतन करा
+vendorEdit|Save supplier name|सप्लायर नाम सहेजें|पुरवठादाराचे नाव जतन करा
+gradeHelp|Open a quality to edit it. New tube weights apply to new entries. Existing cartons keep their original weight and barcode. The serial prefix stays fixed.|बदलने के लिए क्वालिटी खोलें। नया ट्यूब वजन नई एंट्री पर लागू होगा। पुराने वजन, बारकोड और नंबर का उपसर्ग नहीं बदलेंगे।|बदलासाठी गुणवत्ता उघडा. नवीन ट्यूब वजन नवीन नोंदींना लागू होईल. जुने वजन, बारकोड व क्रमांकाचा पूर्वभाग कायम राहतील.
+setupCentre|Factory settings|फैक्टरी सेटिंग्स|कारखाना सेटिंग्ज
+setupLog|Setup changes|सेटिंग बदलाव|सेटिंग बदल
+allGrades|All qualities|सभी क्वालिटी|सर्व गुणवत्ता
+packingDate|Packing date|पैकिंग तारीख|पॅकिंग दिनांक
+netOutput|Net packed|शुद्ध पैकिंग|निव्वळ पॅकिंग
+machineLabel|Machine name|मशीन का नाम|यंत्राचे नाव
+evenOnly|Use an even number of spindles for two equal motors.|बराबर मोटरों के लिए सम संख्या डालें।|समान मोटरसाठी सम संख्या द्या.
+usedNumber|This machine has history. Edit its name instead.|मशीन का इतिहास है। इसका नाम बदलें।|यंत्राची नोंद आहे. नाव बदला.
+loadingView|Still loading. Please wait.|कृपया प्रतीक्षा करें।|कृपया थांबा.
+noChange|Change a value and enter a reason.|बदलाव और कारण भरें।|बदल व कारण द्या.
+practice|Practice mode|अभ्यास मोड|सराव मोड
+trialOnly|Practice only. Entries disappear when this tab reloads or closes.|केवल अभ्यास। रीलोड या बंद करने पर डेटा मिट जाएगा।|फक्त सराव. रीलोड किंवा बंद केल्यावर नोंदी मिटतील.
+reviewCut|Reconcile the open changeover weight before posting payroll.|पहले पुराना वजन मिलाएँ।|आधी बदलावेळचे वजन जुळवा.
+reviewFinal|This machine and motor already have an exit weight for this worker and twist.|इस मशीन का अंतिम वजन पहले से दर्ज है।|या मशीनचे अंतिम वजन आधीच नोंदले आहे.
+reviewCount|Check the large difference and enter a reason.|बड़ा अंतर जाँचें और कारण भरें।|मोठा फरक तपासून कारण द्या.
+reviewFY|Resolve unassigned cartons or production exceeding company purchases and opening balances before closing.|वर्ष बंद करने से पहले आवंटन और खरीद मिलाएँ।|वर्ष बंद करण्यापूर्वी वाटप आणि खरेदी जुळवा.
 grade|Add quality|गुणवत्ता जोड़ें|गुणवत्ता जोडा
 previousRate|Old rate|पुरानी दर|जुना दर
 newRate|New ₹ per kg|नई दर ₹ प्रति किलो|नवीन दर ₹ प्रति किलो

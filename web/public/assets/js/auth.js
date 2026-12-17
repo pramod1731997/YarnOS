@@ -33,7 +33,7 @@ function loginForm(message='') {
   editId='';
   screen='centre'; resetOverview();
   const action=setup?'setup':'login';
-  root.innerHTML=`<div class="welcome"><div><div class="authart">${ill(0)}${ill(1)}${ill(2)}</div><h1>YarnOS</h1><p>${t('edition')} · 4.1</p></div><section class="auth"><h1>${t(action)}</h1><form data-action="${action}">
+  root.innerHTML=`<div class="welcome"><div><div class="authart">${ill(0)}${ill(1)}${ill(2)}</div><h1>YarnOS</h1><p>${t('edition')} · 4.2</p></div><section class="auth"><h1>${t(action)}</h1><form data-action="${action}">
     ${credentials(setup)}
     ${setup&&!standalone ? field('key','setup','password','autocomplete="off"'):''}
     <button class="primary">${t(action)}</button></form></section></div>`;

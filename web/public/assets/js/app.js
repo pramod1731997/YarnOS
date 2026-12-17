@@ -63,13 +63,22 @@ async function refresh() {
 }
 async function start(){
   setLanguage(previewStore.getItem('yarnos.lang')||'en');
+  if(practice){
+    const demo=initialFactory(),id=previewId();
+    demo.companies=['Demo A','Demo B'];
+    demo.ledger=[{kind:'grade',date:staffToday(),id:'E000001',q:'CR82',name:'PTY 82/34 SD Crimp',tube:80,low:25000}];
+    sessionId=id;
+    previewStore.setItem(storageKey,JSON.stringify({factory:demo,users:[{login:'demo',role:'owner',enabled:true,language}],devices:[{id,login:'demo',state:'approved',label:'Practice'}],logs:[]}));
+    el('trialFlag').hidden=false;el('trialFlag').textContent=t('trialOnly');
+    return refresh();
+  }
   const state=await request('init');
   if(typeof state.ownerExists !== 'boolean') throw new Error('Setup unavailable');
   setup=!state.ownerExists;
   loginForm();
 }
 async function run(action,fields={}) {
-  if(busy) return;
+  if(busy){if(pages.includes(action))say('loadingView');return}
   if(pages.includes(action)||action==='edit'||action==='cancel'){closeDrawer();window.scrollTo(0,0)}
   busy=true;
   say('');
@@ -122,8 +131,22 @@ root.addEventListener('submit',event=>{
   if(!form.dataset.action||busy)return;
   if(form.dataset.action==='pack'&&!standalone&&currentView?.entry&&pendingEntries().length&&navigator.onLine!==false)syncPending();
   if(form.dataset.action==='pack'&&form.elements.namedItem('batch')&&!form.elements.namedItem('batch').value&&!window.confirm(t('untagged')))return;
-  if(['dispatchList','allocate','collectSale','voidSlip','steamLoss','payrun','settleBatch','closeBatch','resetSeries','finishYear','reopenYear','voidPack','payBalance','payVendor','payBill','ship','sale'].includes(form.dataset.action)&&!window.confirm(t('confirmPost')))return;
-  run(form.dataset.action,Object.fromEntries(new FormData(form)));
+  if(['gradeEdit','vendorEdit','companyEdit','dispatchList','allocate','collectSale','voidSlip','steamLoss','payrun','settleBatch','closeBatch','resetSeries','finishYear','reopenYear','voidPack','payBalance','payVendor','payBill','ship','sale'].includes(form.dataset.action)&&!window.confirm(t('confirmPost')))return;
+  const fields=Object.fromEntries(new FormData(form));
+  if(fields.station&&form.dataset.action==='pack'){
+    const view=currentView.entry||entryView(currentView.factory,currentView.me);
+    const src=view.pool.find(s=>s.key===fields.station);
+    const cones=Number(fields.cones),gross=Math.round(Number(fields.gross)*1000);
+    const average=(gross-Math.round(Number(fields.tare)*1000))/cones;
+    const recent=currentView.entry?.recent||livePacks(currentView.factory);
+    const match=recent.slice(-5).some(c=>c.date===fields.date&&c.spec===src?.spec&&c.gross===gross&&c.cones===cones);
+    if(cones>(src?.spindles||400)||Number(fields.tare)<=0)return say('packLimit');
+    if(match||cones>30||src?.fullCone&&average>src.fullCone*1.1||average<(src?.tube||0)+50){
+      if(!window.confirm(t('confirmWeight')))return;
+      fields.override='checked';
+    }
+  }
+  run(form.dataset.action,fields);
 });
 root.addEventListener('click',event=>{
   const tool=event.target.closest('button[data-tool]');
@@ -164,7 +187,7 @@ el('toggle').onclick=()=>{
  const visible=document.body.classList.toggle('drawer');
  el('toggle').setAttribute('aria-expanded',String(visible));
 };
-el('signOut').onclick=()=>run('logout');
+el('signOut').onclick=()=>practice?window.close():run('logout');
 window.addEventListener('click',e=>{if(!e.target.closest('aside,#toggle'))closeDrawer()});
 window.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 run('retry');

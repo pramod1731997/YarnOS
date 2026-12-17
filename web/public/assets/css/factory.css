@@ -209,3 +209,10 @@ body.night #packForm input.focusField{background:#54451c;color:white}
  .yd-card,.yd-stock,.yd-machine{padding:12px}.yd-band{padding:5px}.yd-band small{font-size:12px}
  .yd .yd-note{margin-top:0}.yd-side summary{flex-wrap:wrap}
 }
+.setupLinks{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.setupLinks button,.practiceLink{background:var(--soft);color:var(--brand);border:1px solid var(--line);padding:10px 13px;border-radius:12px;text-decoration:none;font-weight:600}
+.setupEdit{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:12px 0 4px;overflow-wrap:anywhere}
+.setupEdit summary{color:var(--brand);cursor:pointer;padding:14px}
+.setupEdit form{padding:12px}
+#trialFlag{background:#fadc79;color:#232917;padding:14px;border-radius:12px;text-align:center;font-weight:bold}
+@media(max-width:650px){.setupEdit .entry{grid-template-columns:1fr}.setupLinks button{flex:1 1 130px}}

@@ -43,11 +43,11 @@ test('sustained packing, session expiry, replay, backups and durable receipts',a
    await own('setup',{...user,setup:readFileSync(join(root,'setup.txt'),'utf8')});
    await own('add',{login:'helper',password,role:'helper',unit});
    await own('addCompany',{name:company});
-   await own('addMachines',{unit,start:'1',count:'12',spindles:'400'});
+   await own('grade',{date,q,tube:'0.02',low:'1',name:'Test'});
+   await own('addMachines',{unit,start:'1',count:'12',spindles:'400',created:date});
    await own('saveMachine',{target:mid,revision:'1',spindles:'400',Aquality:q,Atpm:'800',Adirection:'S',Astate:'active',Bquality:q,Btpm:'800',Bdirection:'S',Bstate:'active'});
    await own('staffSave',{version:'0',unit,fullName:'Test',role:'worker',colour:'Red',pay:'staffKg',status:'staffActive',date});
    await own('staffAssign',{version:'1',id:'W0001',mode:'staffRegular',motor:mid+'-A',date});
-   await own('grade',{date,q,tube:'0.02',low:'1',name:'Test'});
    await own('rate',{date,q,tpm:'800',direction:'S',rate:'3.25'});
    await own('opening',{date,unit,q,company,kg:'900000',value:'90000000'});
    await own('issue',{date,unit,q,kg:'900000'});

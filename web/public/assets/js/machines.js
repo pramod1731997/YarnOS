@@ -10,6 +10,7 @@ function motorEditor(side,motor){
     <label>${t('quality')}<input name="${side}quality" list="savedQualities" maxlength="20" placeholder="Q01" value="${escapeText(motor.quality)}"></label>
     <div class="cols"><label>TPM<input type="number" min="0.01" step="any" name="${side}tpm" value="${motor.tpm}"></label>
     <label>${t('direction')}<select name="${side}direction">${options('direction',['S','Z'])}</select></label></div>
+    <div class="cols">${num(side+'power','powerRating',motor.power||'','0.01',true)}${choose(side+'rating','powerUnit',['kW','HP'],motor.rating||'kW')}</div>
   </fieldset>`;
 }
 function machineEditor(machine){
@@ -17,7 +18,9 @@ function machineEditor(machine){
   return `<section class="editor"><div class="row"><h2>${t('editMotor')} · ${id}</h2>${button('cancel')}</div>
     <form data-action="saveMachine">
       <input type="hidden" name="target" value="${id}"><input type="hidden" name="revision" value="${machine.revision}">
-      ${numeric('spindles','spindles',machine.spindles)}
+      <div class="cols">${numeric('firstNumber','number',machine.number)}${numeric('spindles','spindles',machine.spindles)}</div>
+      ${box('label','machineLabel','text',machine.label||'',true,'maxlength="60"')}${when('created','inService',machine.created||staffToday())}
+      ${num('fullCone','fullCone',machine.fullCone?kg(machine.fullCone):'','0.001',true)}
       <div class="motorForms">${motorEditor('A',machine.A)}${motorEditor('B',machine.B)}</div>
       ${button('both')}<button class="primary">${t('saveMachine')}</button>
     </form></section>`;
@@ -29,7 +32,7 @@ function machineCard(machine,context){
   const color=(/^(?:[a-z]+|#[0-9a-f]{6})$/i.test(p?.colour||'')?p.colour:'#83968d')
   return '<button class="motor" type="button" '+(s?'data-action="packing" data-station="'+E(s.key)+'"':'disabled')+'><b>'+side+'</b><span><i style="background:'+color+'"></i>'+E(p?p.name+' · '+p.colour:'—')+'<small>'+E(m.quality)+' · '+m.tpm+' '+m.direction+'</small></span><em class="'+m.state+'">'+t(m.state)+'</em></button>'
  }
- return '<article class="machineArt"><div class="row"><div><small>'+machine.spindles+' '+t('spindles')+'</small><h2>'+id+'</h2></div>'+ill(1)+'</div>'+item('A')+item('B')+'<div class="row foot"><b>'+kg(pack)+' kg</b>'+button('edit',id)+'</div></article>'
+ return '<article class="machineArt"><div class="row"><div><small>'+machine.spindles+' '+t('spindles')+'</small><h2>'+id+' '+E(machine.label||'')+'</h2></div>'+ill(1)+'</div>'+item('A')+item('B')+'<div class="row foot"><b>'+kg(pack)+' kg</b>'+button('edit',id)+'</div></article>'
 }
 function floorPage(factory){
   const byMotor=new Map(stations(factory,currentView.me).map(s=>[s.mid+s.side,s]));

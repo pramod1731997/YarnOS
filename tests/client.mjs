@@ -18,7 +18,7 @@ test('service worker contains all local dependencies and never caches API reques
  vm.runInContext(read('sw.js'),sw);
  const files=JSON.parse(vm.runInContext('JSON.stringify(files)',sw));
  assert.equal(files.length,new Set(files).size);
- assert.match(vm.runInContext('cacheName',sw),/^yarnos-release-41-/);
+ assert.match(vm.runInContext('cacheName',sw),/^yarnos-release-42-/);
  for(const [,path] of html.matchAll(/(?:href|src)="([^"]+)"/g))assert(files.includes('/'+path),path);
  for(const path of files.filter(v=>v!=='/'))assert(read(path.slice(1)).length);
  for(const path of ['/api/events','/access','/access/sync'])handled.fetch({request:{method:'GET',url:'https://unit.test'+path},respondWith(){assert.fail('API cached')}});

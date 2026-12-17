@@ -16,6 +16,7 @@ function payQuote(f,p,start,end,final=false){
  if(final)insist(p.status==='staffLeft'&&end===p.date,'payRange');
  insist(p.status!=='staffLeft'||end<=p.date,'payRange');
  const earlier=rowsOf(f,'payrun').filter(e=>e.worker===p.id);
+ insist(!batches(f).some(b=>!b.final&&b.worker===p.id&&b.date<=end&&!b.closed&&b.used<b.g),'reviewCut');
  insist(!earlier.some(r=>r.final||r.start<=end&&r.end>=start),'paidLock');
  if(final){
    let next=p.joined;
@@ -84,7 +85,8 @@ function payEntry(f,e,x,p){
    insist(!finalised&&p.status==='staffLeft'&&p.role==='worker'&&p.pay==='staffKg'&&e.date===p.date&&e.note,'payRange');
    const m=f.machines.find(m=>machineId(m)===x.mid&&m.unit===p.unit),rate=rateAt(f,x.spec,e.date);
    insist(m&&rate&&['A','B','AB'].includes(x.side),'needRate');
-   insist(!rowsOf(f,'settleBatch').some(b=>b.worker===p.id&&b.note===e.note),'conflict');
+   insist(!rowsOf(f,'settleBatch').some(b=>b.worker===p.id&&b.mid===x.mid&&b.spec===x.spec&&
+     (b.station.side===x.side||b.station.side==='AB'||x.side==='AB')),'reviewFinal');
    e.mid=x.mid;e.spec=x.spec;e.g=scaled(x.kg);e.rate=rate.rate;e.wage=costOf(e.g,e.rate);
    e.station={mid:x.mid,side:x.side,unit:p.unit,worker:p.id,colour:p.colour,spec:e.spec,tube:gradeOf(f,e.spec.split('/')[0]).tube,since:e.date};
    break

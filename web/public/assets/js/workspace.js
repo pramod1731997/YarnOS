@@ -56,19 +56,20 @@ function mountMill(page,data){
  switch(screen){
  case 'catalog':
   out=pair(F('grade',box('q','quality','text','',false,'maxlength="12" pattern="[A-Za-z0-9_]+"')+name+num('tube','tube')+num('low','low',0),true,false)+
-   panel('grade',grid(['quality','name','tube','low'],by('grade').map(r=>[r.q,r.name,kg(r.tube),kg(r.low)]))),
-   F('rate',Q+num('tpm','TPM','','0.01')+choose('direction','direction',['S','Z'])+moneyBox('rate','rate'),true)+
+   qualityEditors(f),
+   F('rate',Q+num('tpm','TPM','','0.01')+choose('direction','direction',['Z','S'])+moneyBox('rate','rate'),true)+
    rateTable(f));break;
  case 'purchases':
   out=pair(F('buy',U+C+choose('ref','supplierName',by('vendor').map(v=>[v.id,v.name]))+box('bill','bill')+Q+G+moneyBox('value','totalValue')+box('due','due','date',today)+N,true),
-   F('vendor',name+N,!by('vendor').length,false)+pay('payVendor','buy')+F('opening',U+C+Q+G+V+N)+panel('supplierName',grid(['supplierName','value','balance'],by('vendor').map(v=>{
+   F('vendor',name+N,!by('vendor').length,false)+by('vendor').map(v=>setupRename('vendorEdit',v.name,v.id,v.version||v.id)).join('')+pay('payVendor','buy')+F('opening',U+C+Q+G+V+N)+panel('supplierName',grid(['supplierName','value','balance'],by('vendor').map(v=>{
     const bills=by('buy').filter(r=>r.vendor===v.name);return [v.name,cash(total(bills,r=>r.value)),cash(total(bills,r=>dueFor(f,r)))]
    }))))+dueGrid(f,'buy')+log('buy','payVendor','opening');break;
  case 'inventory':{
    const transit=[...b.transit.values()].filter(v=>v.left);
    const heat=[...b.heat.values()].filter(h=>h.left);
-   out=tracePanel()+stockGrid+pair(F('heatMove',U+Q+G+N),F('steamLoss',ref(heat.map(h=>[h.id,[h.id,h.unit,h.q,kg(h.left)].join(' · ')]))+G+R))+
-    panel('heatStage',grid(['ref','unit','quality','weight'],heat.map(h=>[h.id,h.unit,h.q,kg(h.left)])))+log('heatMove','steamLoss')+pair(F('issue',U+Q+G+N,true)+F('adjust',U+Q+choose('bucket','inventory',[['raw',t('raw')],['wip',t('wip')]])+G+R),
+   out=tracePanel()+stockGrid+pair(F('heatMove',U+choose('to','heatTo',f.units.filter(u=>u.heatEnabled!==false).map(u=>[u.code,u.code+' '+u.name]),'',true)+
+    choose('station','sourceMotor',stations(f,data.me).map(s=>[s.key,[s.mid,s.side,s.colour,s.spec].join(' · ')]),'',true)+Q+G+N),F('steamLoss',ref(heat.map(h=>[h.id,[h.id,h.unit,h.q,kg(h.left)].join(' · ')]))+G+R))+
+    panel('heatStage',grid(['ref','unit','to','quality','weight'],heat.map(h=>[h.id,h.unit,h.to||h.unit,h.q,kg(h.left)])))+log('heatMove','steamLoss')+pair(F('issue',U+Q+G+N,true)+F('adjust',U+Q+choose('bucket','inventory',[['raw',t('raw')],['wip',t('wip')]])+G+R),
     F('move',U+choose('to','to',f.units.map(u=>u.code))+Q+G+N)+F('receive',ref(transit.map(r=>[r.id,r.id+' → '+r.to+' '+r.q+' · '+kg(r.left)]))+G+N)+
     F('sale',serial+C+name+num('kg','kg','','0.001',true)+V+N))+
     panel('receivable',grid(['ref','name','serial','value','balance'],by('sale').slice().reverse().map(r=>[r.id,r.name,r.serial,cash(r.value),cash(dueFor(f,r))])))+
@@ -232,4 +233,31 @@ function bindRates(page,f){
    };
    slot.scrollIntoView({block:'center'});get('rate').focus();get('rate').select();
  };
+}
+
+// Setup forms use the same authenticated, audited posting route as normal entries.
+function setupRename(kind,name,ref,basis){
+ return '<details class="setupEdit"><summary>'+E(name)+' · '+t('edit')+'</summary>'+
+ '<form class="entry" data-action="'+kind+'">'+hid('ref',ref)+hid('basis',basis)+hid('op',previewId())+
+ box('name','name','text',name,false,'maxlength="80"')+box('note','note','text','',false,'maxlength="200"')+
+ '<button class="primary">'+t(kind)+'</button></form></details>';
+}
+function qualityEditors(f){
+ const grades=rowsOf(f,'grade');
+ return panel('quality','<p>'+t('gradeHelp')+'</p>'+grades.map(g=>
+   '<details class="setupEdit"><summary>'+E(g.q+' · '+g.name)+' · '+t('edit')+'</summary>'+
+   '<form class="entry" data-action="gradeEdit">'+hid('op',previewId())+hid('ref',g.id)+hid('basis',g.version||g.id)+
+   box('code','quality','text',g.q,false,'maxlength="12" pattern="[A-Za-z0-9_]+"')+
+   box('name','name','text',g.name,false,'maxlength="80"')+
+   box('tube','tube','number',kg(g.tube),false,'min="0.001" max="5" step="0.001"')+
+   num('low','low',kg(g.low))+box('note','note','text','',false,'maxlength="200"')+
+   '<button class="primary">'+t('gradeEdit')+'</button></form></details>'+
+   '<p>'+t('tube')+' '+kg(g.tube)+' · '+t('low')+' '+kg(g.low)+' · '+t('serial')+' '+E(g.original||g.q)+'</p>'
+ ).join('')+(grades.length?'':'<p>'+t('noRows')+'</p>'));
+}
+function setupHub(f){
+ const history=ledger(f).filter(e=>e.before&&e.after).reverse();
+ return panel('setupCentre','<div class="setupLinks">'+['catalog','purchases','floor','workers','payroll','people','service','activity'].map(jump).join('')+
+   (practice?'':'<p><a class="practiceLink" target="_blank" rel="noopener" href="?practice=1">'+t('practice')+' ↗</a></p>'))+
+   qualityEditors(f)+detail('setupLog',grid(['postedAt','ledger','previous','name','note','username'],history.map(r=>[new Date(r.at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),t(r.kind),r.before,r.after,r.note,r.actor])));
 }

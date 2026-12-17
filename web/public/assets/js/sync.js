@@ -98,7 +98,7 @@ async function sharedRequest(input){
      const station=offlineView.entry.pool.find(i=>i.key===input.station);
      try{
        const cones=scaled(input.cones,0,1,9999);
-       if(!station||scaled(input.gross)<=scaled(input.tare,3,0)+cones*station.tube)return {result:'badNet'};
+       if(!station||scaled(input.gross)<=scaled(input.tare,3,1)+cones*station.tube)return {result:'badNet'};
      }catch{return {result:'badNet'}}
      await enqueue({input,station,ts:Date.now()});
      return {result:'pack',queued:true};
@@ -126,7 +126,7 @@ async function durablePack(input){
  if(!station)return {result:'checkMotor'};
  try{
    const cones=scaled(input.cones,0,1,9999);
-   if(scaled(input.gross)<=scaled(input.tare,3,0)+cones*station.tube)return {result:'badNet'};
+   if(scaled(input.gross)<=scaled(input.tare,3,1)+cones*station.tube)return {result:'badNet'};
  }catch{return {result:'badNet'}}
  const id=input.op,previous=memoryQueue.get(id);
  if(previous&&postingFingerprint(previous.input)!==postingFingerprint(input))return {result:'conflict'};
@@ -144,11 +144,13 @@ async function durablePack(input){
  }finally{sendingOps.delete(id)}
 }
 function backupPanel(data){
+ if(practice)return panel("practice",t("trialOnly"));
  if(!standalone)return pcPanel(data)+panel('backup','<p>'+t('lastCopy')+' · '+E(data.lastCopy?new Date(data.lastCopy).toLocaleString(language+'-IN',{timeZone:'Asia/Kolkata'}):'—')+'</p>'+quickButton('backupNow',''));
  return panel('backup','<p>'+t('backupHint')+'</p><form id="saveLocal">'+box('pass','password','password','',false,'minlength="12" autocomplete="new-password"')+'<button class="primary">'+t('backupNow')+'</button></form>')+
  panel('restoreFile','<form id="loadLocal">'+box('file','restoreFile','file')+box('pass','password','password')+'<button>'+t('restoreFile')+'</button></form>');
 }
 function bindBackup(){
+ if(practice)return;
  if(!standalone)return bindPC();
  for(const id of ['saveLocal','loadLocal'])el(id).onsubmit=async ev=>{
    ev.stopPropagation();ev.preventDefault();

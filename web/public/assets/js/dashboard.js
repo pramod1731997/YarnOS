@@ -21,7 +21,9 @@ function overviewData(f,today,date){
  const byUnit=r=>flowUnit==='all'||r.unit===flowUnit;
  const byQuality=r=>flowQ==='all'||r.q===flowQ;
  const matches=r=>byUnit(r)&&byQuality(r);
- const booksNow=books(f),stock=[...booksNow.stock.values()].filter(matches);
+ const booksNow=books(f);
+ for(const u of f.units)for(const q of rowsOf(f,'grade'))booksNow.slot(u.code,q.q);
+ const stock=[...booksNow.stock.values()].filter(matches);
  const packs=livePacks(f).filter(matches),daily=packs.filter(r=>r.date===date);
  const packed=new Map(),mix=new Map();
  for(const r of daily){
@@ -73,14 +75,14 @@ function home(page,f){
  const outstanding=w('Supplier dues','सप्लायर बकाया','पुरवठादार बाकी');
  const stat=(title,num,desc,attr)=>'<button type="button" '+attr+'><small>'+title+'</small><strong>'+num+'</strong><small>'+desc+'</small></button>';
  const machineCount=d.machines.length+' '+t('machines');
- const summary=stat(t('packed'),kgText(d.g),date+delta,'data-action="packing"')+
+ const summary=stat(t('netOutput'),kgText(d.g),date+delta,'data-action="packing"')+
    stat(w('Cartons','कार्टन','कार्टन'),d.daily.length,total(d.daily,r=>r.cones)+' '+t('cones'),'data-action="inventory"')+
    (factory?stat(t('motorRun'),active+' / '+d.motors.length,machineCount,'data-action="floor" data-stage="1"'):
    stat(t('raw'),kgText(d.weights[0]),low.length+' · '+t('low'),'data-action="inventory"'))+
    (factory?stat(t('rpmDue'),due,w('Weekly','साप्ताहिक','साप्ताहिक'),'data-filter="rpm"'):
    stat(outstanding,cash(dueSum),d.bills.length+' · '+t('purchases'),'data-action="purchases"'));
  const filters=choose('focusUnit','unit',[['all',t('all')],...f.units.map(u=>[u.code,u.code+' · '+u.name])],flowUnit)+
- choose('focusGrade','quality',[['all',t('all')],...rowsOf(f,'grade').map(g=>[g.q,g.q+' · '+g.name])],flowQ)+when('packDay','packed',date);
+ choose('focusGrade','quality',[['all',t('allGrades')],...rowsOf(f,'grade').map(g=>[g.q,g.q+' · '+g.name])],flowQ)+when('packDay','packingDate',date);
  const heading='<div class="yd-head"><div><small>YARNOS &nbsp; / &nbsp; '+t('owner')+'</small><h1>'+
  (factory?w('Machine floor','मशीन फ्लोर','मशीन विभाग'):analytics?w('Business overview','व्यापार सारांश','व्यवसाय आढावा'):w('Factory overview','फैक्टरी सारांश','कारखान्याचा आढावा'))+
  '</h1></div><div class="yd-tabs">'+Object.keys(labels).map(k=>tab(k,labels[k])).join('')+'</div></div>'+
@@ -95,7 +97,7 @@ function home(page,f){
        '<p>'+E(s.p?.colour||'—')+' · '+t(s.motor.state)+(s.cover?' · '+w('Temporary','अस्थायी','तात्पुरते'):'')+'</p>'+
        '<p>'+(s.reading?s.reading.rpm+' RPM · '+s.reading.date+' · '+t(s.reading.checkedBy):'RPM —')+'</p>'+
        (s.due?'<strong>'+t('rpmDue')+'</strong>':'')+'<button type="button" data-action="service" data-rpm="'+E(x.id)+'" data-side="'+s.side+'">'+t('rpmCheck')+'</button></details>';
-     return '<article class="yd-machine"><div class="yd-title"><b>'+E(x.id)+'</b><b>'+kgText(x.g)+'</b></div><small>'+x.m.spindles+' '+t('spindles')+(x.shared?' · '+w('Shared','साझा','सामायिक'):'')+'</small>'+
+     return '<article class="yd-machine"><div class="yd-title"><b>'+E(x.id)+' '+E(x.m.label||'')+'</b><b>'+kgText(x.g)+'</b></div><small>'+x.m.spindles+' '+t('spindles')+(x.shared?' · '+w('Shared','साझा','सामायिक'):'')+'</small>'+
        dashArt({w:x.motors.map(s=>s.color),inspect})+'<div class="yd-pair">'+x.motors.map(motor).join('')+'</div>'+
        '<div class="yd-title"><small>'+(inspect?t('rpmDue'):'')+'</small>'+button('edit',x.id)+'</div></article>';
    }).join('')||none)+'</div>';

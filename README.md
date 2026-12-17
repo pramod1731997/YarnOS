@@ -1,4 +1,16 @@
-# YarnOS 4.1 · Factory Edition
+# YarnOS 4.2 · Factory Edition
+
+## Editing factory settings
+
+Open **Factory** as the owner. Expand a quality marked **Edit**. Check its code, name, tube weight in kg (80 g is 0.080 kg) and low-stock threshold. Enter a reason and save. You can also reach this editor in **Yarn & rates**. Sync outstanding packing entries before changing a quality. Refresh the helper screen afterwards. Stale station entries require review.
+
+* Renaming keeps stock and rates together. The original code remains the carton serial prefix. Recorded weights and existing serials stay unchanged. Create a separate quality for different yarn.
+* Edit company names and unit heat-setting availability in Factory. Edit supplier names in Purchases. Review changes in the setup history and Activity.
+* Select a machine on the floor to edit its settings, including spindle count, full cone weight including the tube, and motor power and twist. Numbers with historical activity stay locked. Use Workforce to revise staff pay and assignments.
+* For heat setting at another unit, select a destination and the source motor when moving yarn. The receiving helper packs against the transfer. The original worker receives production credit.
+* Use Practice mode from Factory to try changes with sample data. Closing or refreshing the practice tab discards its changes. It cannot print labels or back up data.
+
+Run `node --test tests/*.mjs tests/*.cjs` with Node 24 from this directory. The setup test uses an isolated server and temporary data.
 
 ## Pay corrections and engineer salary
 

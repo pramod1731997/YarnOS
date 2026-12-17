@@ -101,6 +101,8 @@ function changeStaff(db,x,record){
    subject=id;
  }else{
    if(!motors.includes(x.motor)||!staffModes.includes(x.mode))return fail('invalid');
+   const machine=f.machines.find(m=>machineId(m)===x.motor.slice(0,-2));
+   if(machine?.created&&date<machine.created)return fail('staffOrder');
    const last=staffLatest(d,x.motor);
    let {base,cover}=last;
    if(date<last.date||d.people.some(p=>(p.id===base||p.id===cover)&&date<p.date))return fail('staffOrder');

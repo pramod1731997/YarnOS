@@ -29,7 +29,7 @@ function notices(f,data,countOnly=false){
 }
 function reportsPage(f){
  const today=staffToday(),fy=fyOf(today),[start,end]=dateFilter||[fy+'-04-01',today];
- const range=r=>r.date>=start&&r.date<=end,buys=rowsOf(f,'buy').filter(range),cs=livePacks(f).filter(range);
+ const range=r=>r.date>=start&&r.date<=end,buys=ledger(f).filter(r=>['buy','opening'].includes(r.kind)&&range(r)),cs=livePacks(f).filter(range);
  const compare=[];
  for(const co of f.companies)for(const q of rowsOf(f,'grade')){
    const bought=total(buys.filter(b=>b.q===q.q&&b.company===co),r=>r.g);

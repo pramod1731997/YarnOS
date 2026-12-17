@@ -31,9 +31,13 @@ export function inspectAlerts(f){
  const month=today.slice(0,7);
  const friday=new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0));
  while(friday.getUTCDay()!==5)friday.setUTCDate(friday.getUTCDate()-1);
+ const codes=new Map();
+ for(const e of f.ledger||[])if(e.kind==='gradeEdit')for(const code of e.aliases)codes.set(code,e.code);
  for(const e of f.ledger||[]){
-   const key=e.unit+' '+e.q,warp=e.warp+' '+e.q;
-   if(e.kind==='grade')levels.set(e.q,e.low);
+   const q=codes.get(e.q)||e.q;
+   const key=e.unit+' '+q,warp=e.warp+' '+q;
+   if(e.kind==='grade')levels.set(q,e.low);
+   if(e.kind==='gradeEdit')levels.set(codes.get(e.code),e.low);
    if(e.kind==='countWarp')counts.set(warp,e.month);
    if(e.kind==='ship'&&!counts.has(warp))counts.set(warp,'');
    const sign=['buy','opening','receive'].includes(e.kind)?1:

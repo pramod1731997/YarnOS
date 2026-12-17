@@ -1,7 +1,8 @@
 // Browser storage, session database and the shared API request adapter.
 
 // The downloadable single-device demonstration has a private browser-local account list.
-const standalone = ['file:', 'content:'].includes(location.protocol) || location.hostname === 'appassets.androidplatform.net';
+const practice=location.search==="?practice=1";
+const standalone = practice || ['file:', 'content:'].includes(location.protocol) || location.hostname === 'appassets.androidplatform.net';
 // Android file providers may expose an opaque origin with no persistent storage.
 function openStorage() {
   try {
@@ -15,7 +16,7 @@ function openStorage() {
     return null;
   }
 }
-const persistentStore = openStorage();
+const persistentStore = practice?null:openStorage();
 const volatileData = new Map();
 const previewStore = persistentStore ?? {
   getItem: key => volatileData.get(key) ?? null,
@@ -88,6 +89,9 @@ async function request(action, fields={}) {
     if(action==='login'||action==='setup')input.client=clientId();
     if(persistentStore && navigator.locks) return navigator.locks.request(storageKey,()=>localRequest(input));
     return localRequest(input);
+  }
+  if(action==='view'||action==='init'){
+    try{return await sharedRequest(input)}catch{ return sharedRequest(input) }
   }
   return sharedRequest(input);
 }
