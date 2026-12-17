@@ -20,7 +20,7 @@ try{
  proc=spawn(process.execPath,['server/start.mjs'],{env,stdio:['ignore','pipe','inherit']});
  await once(proc.stdout,'data');
  const portable=process.env.CHROME_PATH?null:(await import('@sparticuz/chromium')).default;
- browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||await portable.executablePath(),args:portable?.args||[]});
+ browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||await portable.executablePath(),args:portable?.args.filter(x=>!x.includes("disable-web-security"))||[]});
  const ctx=await browser.newContext({viewport:{width:1366,height:940}});
  const page=await ctx.newPage(),errors=[];
  page.setDefaultTimeout(8000);
