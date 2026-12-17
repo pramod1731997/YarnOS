@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>YarnOS 3.2 · Production Hardened Edition</title>
+  <title>YarnOS 3.3 · Production Hardened Edition</title>
   <meta name="theme-color" content="#192b26">
   <link rel="icon" href="icon.svg">
   <link rel="stylesheet" href="assets/css/style.css">
@@ -30,6 +30,7 @@
   <script defer src="assets/js/weighing.js"></script>
   <script defer src="assets/js/operations.js"></script>
   <script defer src="assets/js/pc.js"></script>
+  <script defer src="assets/js/guide.js"></script>
   <script defer src="assets/js/app.js"></script>
   <link rel="stylesheet" href="assets/css/factory.css">
 </head>
@@ -50,10 +51,14 @@
       </select>
       <button id="signOut" hidden></button>
     </header>
-    <p id="mode"></p>
+    <div class="guideBar"><p id="mode"></p><button type="button" id="guideOpen" aria-haspopup="dialog" hidden></button></div>
     <div id="message" role="status"></div>
     <div id="content">Loading YarnOS… Keep the assets folder beside YarnOS.html.</div>
   </main>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <div class="guideTop"><strong id="guideTitle"></strong><button type="button" id="guideClose" autofocus>×</button></div>
+    <div id="guideBody"></div>
+  </dialog>
   <dialog id="viewer"><div class="row"><button id="dismiss"></button><button id="printNow" class="primary"></button></div><div id="printBody" class="paperDemo"></div></dialog>
   <div id="paper"></div>
 </body>

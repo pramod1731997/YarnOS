@@ -126,3 +126,19 @@ body.night #packForm input.focusField{background:#54451c;color:white}
  #payDesk label{display:grid;gap:3px}
  .trend,.setupTrail,#payDesk{padding:12px}
 }
+
+.guideBar,.guideTop{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.guideBar{margin-top:8px}
+#guideOpen{font-size:14px;border-radius:22px;background:var(--soft);color:var(--brand);border:0;padding:8px 14px;min-height:40px}
+#guideOpen::before{content:'?';display:inline-grid;place-items:center;width:20px;height:20px;margin-right:7px;border-radius:50%;background:var(--brand);color:var(--panel)}
+#guide{width:min(480px,94vw);max-height:85dvh;overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:clamp(14px,4vw,24px);box-shadow:0 16px 54px #081b1740}
+#guide::backdrop{background:#0c201dc2}
+#guideClose{font-size:24px;padding:0;border-radius:50%;width:40px;height:40px;min-height:40px}
+#guideTitle{color:var(--brand)}
+#guide select{width:100%;margin:12px 0;background:var(--soft);color:var(--ink)}
+#guide ol{list-style:none;padding:0;counter-reset:step}
+#guide li{display:flex;align-items:flex-start;gap:12px;margin:14px 0;line-height:1.55;overflow-wrap:anywhere}
+#guide li::before{counter-increment:step;content:counter(step);display:grid;place-items:center;flex:0 0 28px;height:28px;background:var(--soft);color:var(--brand);font-weight:bold;border-radius:50%}
+#guide h2{font-size:21px;margin:12px 0}
+#guide p{margin:0;padding:14px;border-radius:12px;background:var(--soft);color:var(--brand);line-height:1.6}
+@media print{.guideBar,#guide{display:none!important}}

@@ -41,7 +41,7 @@ Use the left navigation on a PC or the menu button on a small screen. Switch bet
 
 ### Who can enter what
 
-The first owner sets up the workspace. There is no public sign-up after that. Use individual usernames and meaningful device names, such as U01-Tablet. A helper sees eligible stations in their unit. A linked worker sees their assigned stations. Both enter cartons and can access recent receipts from their own entries. Owner-only pages and financial records stay out of the staff view. Use the shared server to enforce these permissions. Anyone controlling a single-device test profile can access its underlying browser data.
+The first owner sets up the workspace. There is no public sign-up after that. Use individual usernames. New browser profiles receive an automatic YOS code. Existing labels remain in Devices. Opening a different browser or clearing storage can create a new entry. A helper sees eligible stations in their unit. A linked worker sees their assigned stations. Both enter cartons and can access recent receipts from their own entries. Owner-only pages and financial records stay out of the staff view. Use the shared server to enforce these permissions. Anyone controlling a single-device test profile can access its underlying browser data.
 
 ## What is measured
 

@@ -29,7 +29,7 @@ try{
  await page.goto(url);
  const fill=(name,value)=>page.locator('[name="'+name+'"]').first().fill(value);
  async function login(name){
-  await fill('login',name);await fill('password',pwd);await fill('label','Factory');
+  await fill('login',name);await fill('password',pwd);assert.equal(await page.locator('[name=label]').count(),0);
   await page.locator('form[data-action=login] button').click();
   await page.waitForSelector('#page');
   await page.waitForFunction(()=>!busy);
@@ -46,6 +46,11 @@ try{
    await page.waitForFunction(()=>!busy);
    for(const key of screens){
     await open(key);
+    await page.locator('#guideOpen').click();
+    assert.equal(await page.locator('#guide[open] li').count(),3);
+    assert.equal(await page.locator('#guide select').inputValue(),key);
+    assert(await page.locator('#guide').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+    await page.keyboard.press('Escape');
     const [w,msg,bad,screenName]=await page.evaluate(()=>[document.documentElement.scrollWidth-innerWidth,document.querySelector('#message').textContent,document.querySelector('#page')?.innerText.includes('undefined'),screen]);
     if(w>1)geometry.push([width,lang,key,w]);
     assert(!msg&&!bad&&screenName===key,JSON.stringify([width,lang,key,msg,bad,screenName,errors]));
@@ -94,6 +99,9 @@ try{
  await page.reload({waitUntil:'domcontentloaded'});
  await login('helper');assert.equal(await page.locator('#bench').count(),1);
  assert.equal(await page.locator('#rail').count(),0);
+ await page.locator('#guideOpen').click();
+ assert.equal(await page.locator('#guide select').count(),0);
+ assert.equal(await page.locator('#guide li').count(),3);
  console.log('PASS offline helper reload and restricted access');
  assert.deepEqual(errors,[]);
  assert.equal(geometry.length,0,JSON.stringify(geometry.slice(-10)));

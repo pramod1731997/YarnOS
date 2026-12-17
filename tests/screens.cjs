@@ -13,10 +13,10 @@ ctx.write=(k,html)=>{if(process.env.YARNOS_HTML)fs.writeFileSync(process.env.YAR
 vm.runInContext(String.raw`(async()=>{
  await startup;
  assert(setup&&root.innerHTML.includes('data-action="setup"'));
- assert(root.innerHTML.includes('3.2'));
- const login={login:'owner',password:'account-1234',label:'Desktop'};
+ assert(root.innerHTML.includes('3.3'));assert(!root.innerHTML.includes('name="label"'));
+ const login={login:'owner',password:'account-1234'};
  await run('setup',login);
- assert.equal(screen,'centre');assert(currentView.me.login==='owner');
+ assert.equal(screen,'centre');assert(currentView.me.login==='owner');assert.match(currentView.devices[0].label,/^YOS-/);
  for(const data of [currentView,fixture].filter(Boolean)){
   for(const l of ['en','hi','mr']){
    data.me.language=l;el('role').value='worker';el('pay').value='staffFixed';el('unit').value='U01';

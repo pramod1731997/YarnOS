@@ -53,7 +53,7 @@ function client(as){
 try{
  await once(child.stdout,'data');
  const own=client('owner'),helper=client('helper'),pwd='test-credentials-123';
- const user={login:'owner',password:pwd,label:'PC'};
+ const user={login:'owner',password:pwd};
  const setup=readFileSync(join(root,'setup.txt'),'utf8');
  const sw=await(await fetch(address+'/sw.js')).text();
  for(const path of JSON.parse(sw.match(/const files=(.*);/)[1]))assert.equal((await fetch(address+path)).status,200,path);
@@ -62,7 +62,7 @@ try{
  assert.equal(deliveries[0].code,'test');
  const observe=await own.events();
  await own('add',{login:'helper',password:pwd,role:'helper',unit:'U01'});
- await helper('login',{login:'helper',password:pwd,label:'Tablet'});
+ await helper('login',{login:'helper',password:pwd});
  await helper('addCompany',{name:'Bad'},'denied');
  await helper('backupNow',{},'denied');
  const unit='U01',q='Q01',date='2026-10-01',company='Company A',mid='U01-M01';
@@ -128,7 +128,7 @@ try{
  await helper('pack',encrypted,'expired',true);
  await own('approve',{target:data.me.device});
  await helper('pack',encrypted,'expired',true);
- await helper('login',{login:'helper',password:pwd,label:'Tablet'});
+ await helper('login',{login:'helper',password:pwd});
  await helper('pack',entry,'pack',true);
  const serial=first.serial,warp='Warp 01',day={date:'2026-11-03'};
  await own('allocate',{...day,serial,company,note:'Approved'});

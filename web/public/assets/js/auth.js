@@ -33,17 +33,17 @@ function loginForm(message='') {
   editId='';
   screen='centre';
   const action=setup?'setup':'login';
-  root.innerHTML=`<div class="welcome"><div><div class="authart">${ill(0)}${ill(1)}${ill(2)}</div><h1>YarnOS</h1><p>${t('edition')} · 3.2</p></div><section class="auth"><h1>${t(action)}</h1><form data-action="${action}">
+  root.innerHTML=`<div class="welcome"><div><div class="authart">${ill(0)}${ill(1)}${ill(2)}</div><h1>YarnOS</h1><p>${t('edition')} · 3.3</p></div><section class="auth"><h1>${t(action)}</h1><form data-action="${action}">
     ${credentials(setup)}
-    ${field('device','label','text','maxlength="48"')}
     ${setup&&!standalone ? field('key','setup','password','autocomplete="off"'):''}
     <button class="primary">${t(action)}</button></form></section></div>`;
-  root.querySelector('[name=label]').value=previewStore.getItem('yarnos.label') || (location.protocol==='content:'?'Android':'');
+  setGuide(setup?'setup':'login');
   say(message);
 }
 
 async function accountRequest(db, input, user, record) {
-  const {action, role, unit, password, label} = input;
+  const {action, role, unit, password} = input;
+  const labelFor=id=>input.label?.trim() || 'YOS-'+id.slice(0,8).toUpperCase();
   const login = input.login?.trim().toLowerCase();
   const account = db.users.find(u => u.login === login);
   if (!/^[a-z0-9._-]{3,40}$/.test(login) || password.length<10 || password.length>128) return {result:'invalid'};
@@ -57,7 +57,7 @@ async function accountRequest(db, input, user, record) {
     db.users.push({login,role:owner?'owner':role,unit:owner?null:unit,language:input.language,enabled:true,salt,proof});
     if(!owner) return record('add',login);
     const id = previewId();
-    db.devices.push({id,login,label,state:'approved',client:input.client});
+    db.devices.push({id,login,label:labelFor(id),state:'approved',client:input.client});
     const response = record('setup',id);
     sessionId=id;
     return response;
@@ -66,7 +66,8 @@ async function accountRequest(db, input, user, record) {
     if(!account?.enabled || await passwordProof(password,account.salt)!==account.proof) return record('denied');
     let own = db.devices.find(d=>d.login===login&&d.client===input.client);
     if(!own) {
-      own={id:previewId(),login,label,state:'approved',client:input.client};
+      const id=previewId();
+      own={id,login,label:labelFor(id),state:'approved',client:input.client};
       db.devices.push(own);
     }
     // An owner-created staff account also authorizes previously pending sign-ins.
@@ -74,7 +75,7 @@ async function accountRequest(db, input, user, record) {
       own.state='approved';
     }
     if(own.state!=='approved') return record(own.state,own.id,login,own.label);
-    own.label=label;own.lastSeen=new Date().toISOString();
+    own.label ||= labelFor(own.id);own.lastSeen=new Date().toISOString();
     const response=record('login',own.id,login,own.label);
     sessionId=own.id;
     return response;

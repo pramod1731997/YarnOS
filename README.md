@@ -1,6 +1,12 @@
-# YarnOS 3.2 · Factory Edition
+# YarnOS 3.3 · Factory Edition
 
 Local-first TFO inventory, production, dispatch and payroll. Runs in a browser with English, हिन्दी and मराठी controls. The shared server uses Node.js 24 and built-in SQLite. No npm install, Docker or cloud account is required.
+
+## Page tutorials in 3.3
+
+Select **How to use** beside the workspace status for a three-step guide to the current page. Owners can browse all 18 topics in the same window without changing a form. Entry accounts get the weighing tutorial, including when offline. Change the language in the header before opening a guide.
+
+Owner setup and sign-in no longer ask for a device name. Each new sign-in profile gets a YOS code. Existing device labels and revocations remain in effect. These codes identify browser registrations, not physical hardware. The first owner still needs the private setup key on the shared server.
 
 ## Daily work in 3.2
 

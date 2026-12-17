@@ -20,6 +20,7 @@ function draw(data){
   const own=data.me.role==='owner',f=data.factory;
   if(!own)screen='packing';
   else if(!pages.includes(screen))screen='centre';
+  setGuide(screen,own);
   el('toggle').hidden=!own;
   el('account').textContent=[data.me.login,t(data.me.role),data.me.unit].filter(Boolean).join(' · ');
   el('signOut').hidden=false;
@@ -80,11 +81,6 @@ async function run(action,fields={}) {
     }
     else {
       if(action==='pack')lastStation=fields.station;
-      if(fields.label) {
-        fields.label=fields.label.trim();
-        if(!fields.label) return say('invalid');
-        previewStore.setItem('yarnos.label',fields.label);
-      }
       const response=await request(action,fields);
       if(response.result==='expired') return loginForm('expired');
       if(response.result!==action) return say(response.result);

@@ -63,7 +63,7 @@ async function api(req,res,x,ip){
  const {revision,data:body}=read();
  if(x.action==='login'&&!body)return deny(res);
  if(x.action==='setup'&&(body||x.setup!==readFileSync(setupPath,'utf8')))return deny(res);
- if(['login','setup'].includes(x.action)&&(!x.label?.trim()||!x.password||!x.login||!x.client))return deny(res);
+ if(['login','setup'].includes(x.action)&&(!x.password||!x.login||!x.client))return deny(res);
  if(!['login','setup','init'].includes(x.action)&&!id)return json(res,{result:'expired'});
  if(id&&session.login!==x.as&&x.action!=='login'&&x.action!=='init')return json(res,{result:'expired'});
  if(['downloadVault','pairPC','unpairPC'].includes(x.action)){
