@@ -216,3 +216,10 @@ body.night #packForm input.focusField{background:#54451c;color:white}
 .setupEdit form{padding:12px}
 #trialFlag{background:#fadc79;color:#232917;padding:14px;border-radius:12px;text-align:center;font-weight:bold}
 @media(max-width:650px){.setupEdit .entry{grid-template-columns:1fr}.setupLinks button{flex:1 1 130px}}
+.v5{max-width:1440px;margin:auto;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.v5 header{padding:20px;border-radius:18px;background:linear-gradient(115deg,#122b41,#22515c);color:white}
+.v5 header h1{color:white;font-size:clamp(22px,3vw,34px);margin:4px 0 18px}
+.v5 .quick{display:flex;gap:7px;flex-wrap:wrap}
+.v5 .quick button{font-size:13px;min-height:40px;padding:8px 12px}
+.v5 .quick button.primary{background:#f9d28b;color:#142934}
+.v5 section{min-width:0;overflow:auto}.v5 details{margin:10px 0}.v5 summary{cursor:pointer;padding:12px 0;font-weight:600}

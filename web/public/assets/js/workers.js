@@ -52,14 +52,14 @@ const staffData=f=>f.workforce??{people:[],events:[],version:0};
 const staffLatest=(data,motor)=>data.events.findLast(e=>e.motor===motor)??{base:'',cover:''};
 const staffMotorIds=f=>f.machines.flatMap(m=>['A','B'].map(side=>machineId(m)+'-'+side));
 const staffInvolved=(e,id)=>[e.base,e.cover,e.previous,e.previousCover].includes(id);
-function changeStaff(db,x,record){
+function changeStaff(db,x,record,operator){
  const f=db.factory,d=staffData(f),fail=result=>({result});
  const units=f.units.map(u=>u.code),motors=staffMotorIds(f);
  const date=x.date,person=d.people.find(p=>p.id===x.id);
  if(String(d.version)!==x.version)return fail('staffReload');
  if(!/^\d{4}-\d\d-\d\d$/.test(date)||!Number.isFinite(Date.parse(date))||
     new Date(date).toISOString().slice(0,10)!==date||date>staffToday()||date<'1900-01-01')return fail('staffOrder');
- const actor=db.users.find(u=>u.role==='owner').login,at=new Date().toISOString();
+ const actor=operator||db.users.find(u=>u.role==='owner').login,at=new Date().toISOString();
  let subject;
  if(x.action==='staffSave'){
    if((x.id&&!person)||person?.status==='staffLeft')return fail('invalid');

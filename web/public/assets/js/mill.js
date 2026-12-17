@@ -1,10 +1,12 @@
 // Shared domain layer. All stored weights are grams and amounts are paise.
-const millActions=['gradeEdit','companyEdit','vendorEdit','rateEdit','rpmCheck','dispatchList','collectSale','voidSlip','heatMove','steamLoss','grade','rate','vendor','buy','payVendor','move','receive','issue','pack','resetSeries','allocate','ship','returnKg','consume','countWarp','absence','advance','settleBatch','closeBatch','payrun','payBalance','expense','electric','repairJob','finishJob','payBill','adjust','materials','sale','voidPack','labelPrint','opening','finishYear','reopenYear'];
+const millActions=['quote','booking','policy5','amend','energy5','prefs5','cancelOrder','gradeEdit','companyEdit','vendorEdit','rateEdit','rpmCheck','dispatchList','collectSale','voidSlip','heatMove','steamLoss','grade','rate','vendor','buy','payVendor','move','receive','issue','pack','resetSeries','allocate','ship','returnKg','consume','countWarp','absence','advance','settleBatch','closeBatch','payrun','payBalance','expense','electric','repairJob','finishJob','payBill','adjust','materials','sale','voidPack','labelPrint','opening','finishYear','reopenYear'];
 // A renamed master keeps its original ledger identity. Project current labels on read.
 const masterViews=new WeakMap();
 function ledger(f){
  const raw=f.ledger||[],old=masterViews.get(raw);
  if(old?.length===raw.length)return old.view;
+ const updates=new Map();
+ for(const r of raw)if(r.kind==='amend')updates.set(r.ref,r);
  const grades=new Map(),codes=new Map(),vendors=new Map(),companies=new Map();
  for(const e of raw){
    if(e.kind==='gradeEdit'){
@@ -16,15 +18,16 @@ function ledger(f){
  }
  const current=x=>companies.get(x)||x;
  const spec=s=>s&&s.replace(/^[^/]+/,q=>codes.get(q)||q);
- const view=(!grades.size&&!vendors.size&&!companies.size)?raw:raw.map(e=>{
+ const view=(!updates.size&&!grades.size&&!vendors.size&&!companies.size)?raw:raw.map(e=>{
    if(['gradeEdit','vendorEdit','companyEdit'].includes(e.kind))return e;
-   const v={...e};
+   const revision=updates.get(e.id);
+   const v=revision?{...e,...revision.patch,version:revision.id}:{...e};
    if(e.kind==='grade'&&grades.has(e.id)){
      const g=grades.get(e.id);
      Object.assign(v,{original:e.q,name:g.name,tube:g.tube,low:g.low,version:g.id,aliases:g.aliases});
    }
    if(e.kind==='vendor'&&vendors.has(e.id))Object.assign(v,{name:vendors.get(e.id).name,version:vendors.get(e.id).id});
-   if(e.kind==='buy'&&vendors.has(e.ref))v.vendor=vendors.get(e.ref).name;
+   if(['buy','booking','quote'].includes(e.kind)&&vendors.has(e.ref))v.vendor=vendors.get(e.ref).name;
    if(e.q)v.q=codes.get(e.q)||e.q;
    if(e.spec)v.spec=spec(e.spec);
    if(e.station)v.station={...e.station,spec:spec(e.station.spec)};
@@ -185,7 +188,7 @@ function books(f,stockOnly=false){
  }
  return {heat,stock,transit,packed,warps,lots,slot,warp};
 }
-const dueFor=(f,b)=>b.kind==='payrun'&&isVoided(f,b.id)?0:b.value-(b.carried||0)-(paymentIndex(f).paid.get(b.id)||0);
+const dueFor=(f,b)=>b.kind==='payrun'&&isVoided(f,b.id)?0:(b.value+(b.tax||0))-(b.carried||0)-(paymentIndex(f).paid.get(b.id)||0);
 const seriesOf=f=>rowsOf(f,'resetSeries').at(-1)?.month||rowsOf(f,'pack')[0]?.series||staffToday().slice(0,7);
 function stations(f,user){
  const items=[],d=staffData(f);
@@ -219,7 +222,7 @@ function batches(f){
  return out;
 }
 function entryView(f,user){
- const pool=stations(f,user);
+ const pool=stations(f,user),recentPacks=livePacks(f);for(const s of pool)s.band=weightBand(recentPacks,s.mid,s.spec);
  const pending=[...books(f,true).heat.values()].filter(h=>h.left);
  for(const h of pending)if(h.station&&(user.role==='owner'||user.role==='helper'&&user.unit===h.to)){
     pool.push({...h.station,key:'heat:'+h.id,transfer:h.id});
@@ -260,6 +263,50 @@ function postMill(db,x,user,record){
  }
  if(x.note)e.note=clean(x.note,200);
  switch(kind){
+ case 'quote':case 'booking':
+   company();unit();quality();e.vendor=ref('vendor').name;
+   e.price=rupees(x.price);e.gst=scaled(x.gst||0,2,0,10000);
+   if(kind==='booking'){
+     e.g=scaled(x.kg);e.due=day(x.due);insist(e.due>=date);
+     e.bill=clean(x.bill);
+     insist(!a.some(z=>z.kind==='booking'&&z.company===e.company&&z.ref===e.ref&&billKey(z.bill)===billKey(e.bill)),'conflict');
+   }break;
+ case 'cancelOrder':{
+   const order=ref('booking');e.company=order.company;insist(e.note&&pendingOrder(f,order)>0);break
+ }
+ case 'policy5':
+   unit();quality();e.days=scaled(x.days,0,1,365);e.lead=scaled(x.lead,0,0,180);e.cash=rupees(x.cash,0);
+   e.denier=scaled(x.denier,2,1,10000000)/100;break;
+ case 'prefs5':
+   insist(isAdmin(user),'denied');
+   e.summary=x.summary==='yes';e.alerts=x.alerts==='yes';e.hour=scaled(x.hour,0,0,23);
+   break;
+ case 'energy5':{
+   const meter=ref('electric');e.unit=meter.unit;
+   insist(!locked(f,meter.month+'-01'),'yearLock');
+   for(const k of ['heatPct','loomPct','warpPct'])e[k]=scaled(x[k],2,0,10000);
+   insist(e.heatPct<=meter.share&&e.loomPct+e.warpPct+meter.share===10000);break
+ }
+ case 'amend':{
+   const old=a.find(r=>r.id===x.ref);
+   insist(old&&['buy','expense','repairJob','electric','sale','payVendor','payBill','collectSale','finishJob','quote','booking'].includes(old.kind));
+   insist((old.version||old.id)===x.basis,'stale');
+   insist(e.note&&!locked(f,old.date)&&(!old.month||!locked(f,old.month+'-01')),'yearLock');
+   e.ref=old.id;
+   const price=['booking','quote'].includes(old.kind);
+   const key=price?'price':'value',amount=rupees(x.value);
+   if(old.kind==='buy'&&old.value!==amount){
+     insist(!old.order&&!a.slice(a.findIndex(z=>z.id===old.id)+1).some(r=>r.q===old.q&&r.unit===old.unit&&['move','issue','adjust'].includes(r.kind)),'stockOrder');
+   }
+   if(old.kind==='booking')insist(!a.some(r=>r.order===old.id)&&pendingOrder(f,old)>0,'stockOrder');
+   if(['payVendor','payBill','collectSale'].includes(old.kind))insist(amount<=old.value+dueFor(f,a.find(r=>r.id===old.ref)),'overpaid');
+   const patch={[key]:amount};
+   if(old.kind==='buy')patch.tax=portion(amount,old.gst||0,10000);
+   if(['buy','electric','sale'].includes(old.kind))insist(amount+(patch.tax||0)>=old.value+(old.tax||0)-dueFor(f,old),'overpaid');
+   if(old.due&&x.due){patch.due=day(x.due);insist(patch.due>=old.date)}
+   insist(old[key]!==amount||patch.due&&old.due!==patch.due,'noChange');
+   e.patch=patch;e.before=old.id+' '+cash(old[key])+' '+(old.due||'');e.after=old.id+' '+cash(amount)+' '+(patch.due||old.due||'');break
+ }
  case 'gradeEdit':{
    const g=a.find(r=>r.kind==='grade'&&r.id===x.ref);
    insist(g&&(g.version||g.id)===x.basis,'stale');
@@ -285,12 +332,12 @@ function postMill(db,x,user,record){
  case 'companyEdit':{
    const idx=f.companies.indexOf(x.ref);
    insist(idx>=0&&x.basis===String(a.length),'stale');
-   e.ref=x.ref;e.name=clean(x.name,80);insist(e.note&&e.name!==e.ref,'noChange');
+   e.ref=x.ref;e.name=clean(x.name,80);insist(e.name!=='*');insist(e.note&&e.name!==e.ref,'noChange');
    const prior=a.findLast(r=>r.kind==='companyEdit'&&r.name===x.ref);
    const names=new Set([...(prior?.aliases||[]),e.ref]);
    const same=n=>n.toLowerCase()===e.name.toLowerCase()&&!names.has(n);
    insist(!f.companies.some(same)&&!a.some(r=>r.kind==='companyEdit'&&r.aliases.some(same)),'conflict');
-   e.before=e.ref;e.after=e.name;e.aliases=[...names,e.name];f.companies[idx]=e.name;
+   e.before=e.ref;e.after=e.name;e.aliases=[...names,e.name];f.companies[idx]=e.name;for(const u of db.users)if(u.scope===x.ref)u.scope=e.name;
    break
  }
  case 'rpmCheck':{
@@ -338,6 +385,13 @@ function postMill(db,x,user,record){
  case 'opening':case 'buy':
    unit();quality();company();e.g=scaled(x.kg);e.value=rupees(x.value,kind==='opening'?0:1);
    if(kind==='buy'){
+     if(x.order){
+       const o=a.find(r=>r.kind==='booking'&&r.id===x.order);
+       insist(o&&o.date<=date&&o.unit===e.unit&&o.company===e.company&&o.q===e.q&&o.ref===x.ref&&pendingOrder(f,o)>=e.g,'conflict');
+       e.order=o.id;e.price=o.price;e.gst=o.gst;e.value=costOf(e.g,o.price);
+       insist(e.value===rupees(x.value));
+     }else if(x.gst)e.gst=scaled(x.gst,2,0,10000);
+     if(e.gst)e.tax=portion(e.value,e.gst,10000);
      e.vendor=ref('vendor').name;e.bill=clean(x.bill);e.due=day(x.due);insist(e.due>=date);
      insist(!rowsOf(f,'buy').some(r=>r.ref===e.ref&&r.company===e.company&&billKey(r.bill)===billKey(e.bill)&&r.q===e.q&&r.unit===e.unit&&fyOf(r.date)===fyOf(date)),'conflict');
    }break;
@@ -374,6 +428,9 @@ function postMill(db,x,user,record){
    e.cones=scaled(x.cones,0,1,9999);e.gross=scaled(x.gross);e.tare=scaled(x.tare,3,1);
    const machine=f.machines.find(m=>machineId(m)===s.mid);
    insist(e.cones<=(machine?.spindles||400),'packLimit');
+   const band5=weightBand(livePacks(f),s.mid,s.spec);
+   if(band5&&((e.gross-e.tare)/e.cones<band5[0]||(e.gross-e.tare)/e.cones>band5[1]))e.weightChecked=true;
+   if(x.mark){insist(['1','2'].includes(x.mark));e.mark=x.mark}
    if(x.override==='checked')e.weightChecked=true;
    e.g=e.gross-e.tare-e.cones*e.tube;insist(e.g>0,'badNet');
    if(x.heat){
@@ -517,6 +574,7 @@ function postingFingerprint(input){
  if(input.action==='rateEdit'||input.action==='settleBatch')keys.push('spec');
  if(input.action==='gradeEdit')keys.push('code');
  if(input.action==='rpmCheck')keys.push('checkedBy','rpm');
+ for(const k of 'price gst order days lead cash denier alerts summary hour heatPct loomPct warpPct mark'.split(' '))if(input[k])keys.push(k);
  if(input.override)keys.push('override');
  const text=JSON.stringify(keys.filter(k=>input[k]!==undefined).map(k=>[k,input[k]]));
  return typeof ledgerDigest==='function'?ledgerDigest(text):text;
@@ -550,4 +608,48 @@ function dispatchList(f,booksNow,e,x,record){
  });
  f.ledger??=[];f.ledger.push(...list);
  return {...record('dispatchList',e.id+' · '+warp+' · '+list.length),id:e.id};
+}
+
+// Company owners share purchasing authority within a named company.
+// Only the founding administrator can create accounts and retrieve full backups.
+const isAdmin=u=>u?.role==='owner'&&u.admin!==false;
+const validScope=(f,s)=>s==='*'||f.companies.includes(s);
+function pendingOrder(f,o){
+ if(rowsOf(f,'cancelOrder').some(r=>r.ref===o.id))return 0;
+ return o.g-total(rowsOf(f,'buy').filter(r=>r.order===o.id),r=>r.g);
+}
+function companyAllowed(f,scope,x){
+ if(!f.companies.includes(scope))return false;
+ if(['buy','booking','quote'].includes(x.action))return x.company===scope;
+ const r=ledger(f).find(z=>z.id===x.ref);
+ if(!r||r.company!==scope)return false;
+ return x.action==='payVendor'&&r.kind==='buy'||x.action==='cancelOrder'&&r.kind==='booking'||
+   x.action==='amend'&&['buy','booking','quote'].includes(r.kind);
+}
+function companyView(f,scope){
+ const a=ledger(f),permitted=a.filter(r=>['buy','booking','opening','quote'].includes(r.kind)&&r.company===scope);
+ const ids=new Set(permitted.map(r=>r.id));
+ const entries=a.filter(r=>ids.has(r.id)||r.kind==='amend'&&ids.has(r.ref)||['payVendor','cancelOrder'].includes(r.kind)&&ids.has(r.ref))
+   .map(({op,fingerprint,actor,...r})=>r);
+ const weights=[];
+ for(const c of livePacks(f))for(const p of companyWeights(f,c))if(p.company===scope)weights.push({q:c.q,date:c.date,g:p.g,unit:c.unit});
+ return {companies:[scope],units:f.units.map(({code})=>({code})),machines:[],weights,
+  ledger:[...a.filter(r=>['vendor','grade'].includes(r.kind)).map(({id,kind,date,name,q})=>({id,kind,date,name,q})),...entries]};
+}
+function weightBand(packs,mid,spec){
+ const history=packs.filter(c=>c.mid===mid&&c.spec===spec&&c.cones>0).slice(-30);
+ if(history.length<5)return null;
+ const median=values=>values.sort((a,b)=>a-b)[Math.floor(values.length/2)];
+ const weights=history.map(c=>(c.gross-c.tare)/c.cones);
+ const typical=median(weights),mad=median(weights.map(w=>Math.abs(w-typical)));
+ const tolerance=Math.max(typical*0.15,4.45*mad);
+ return [typical-tolerance,typical+tolerance];
+}
+function dailyStats(f,date){
+ const rows=livePacks(f).filter(r=>r.date===date);
+ return f.units.map(({code})=>{
+  const local=rows.filter(r=>r.unit===code);
+  return {unit:code,count:local.length,g:total(local,r=>r.g),cones:total(local,r=>r.cones),
+   flagged:local.filter(r=>r.weightChecked).length,issued:total(rowsOf(f,'issue').filter(r=>r.date===date&&r.unit===code),r=>r.g)};
+ });
 }

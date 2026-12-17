@@ -69,11 +69,12 @@ async function api(req,res,x,ip){
  if(['downloadVault','pairPC','unpairPC'].includes(x.action)){
    const user=body.users.find(u=>u.login===session.login);
    const device=body.devices.find(d=>d.id===id);
+   if(user?.admin===false)return deny(res);
    return json(res,await portable(x.action,x,user,device));
  }
  if(['alertTest','backupNow'].includes(x.action)){
    const d=body,u=d.users.find(u=>u.login===session.login&&u.enabled);
-   if(u?.role!=='owner'||!d.devices.some(v=>v.id===id&&v.state==='approved'))return deny(res);
+   if(u?.admin===false||u?.role!=='owner'||!d.devices.some(v=>v.id===id&&v.state==='approved'))return deny(res);
    if(x.action==='alertTest'){
      void notify('test','',true).then(ok=>json(res,{result:ok?'alertSent':'alertFailed'}));return;
    }
@@ -99,7 +100,7 @@ async function api(req,res,x,ip){
  if(x.action==='logout'){sessions.delete(token);res.setHeader('Set-Cookie','yarnos=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict')}
  if(saved)publish(sessions,saved,x.action);
  if(result.entry)result.publicKey=publicKey;
- if(result.me?.role==='owner'){result.lastCopy=lastCopy();result.paired=pairing()}
+ if(result.me?.role==='owner'&&result.me.admin!==false){result.webhook=Boolean(process.env.YARNOS_ALERT_WEBHOOK_URL);result.lastCopy=lastCopy();result.paired=pairing()}
  json(res,result);
 }
 let serial=Promise.resolve();
@@ -151,12 +152,30 @@ server.listen(port,host,()=>{
  }
  console.log('Data folder:',home);if(!read().data&&!tls)console.log('First owner setup key:',readFileSync(setupPath,'utf8'));
 });
+let sending=false;
+const daily=new vm.Script('dailyStats(summaryFactory,summaryDay)');
+async function sendDigest(f){
+ const pref=f.ledger?.findLast(r=>r.kind==='prefs5');
+ const now=new Date(Date.now()+19800000);
+ if(!pref?.summary||now.getUTCHours()<pref.hour||sending||!process.env.YARNOS_ALERT_WEBHOOK_URL)return;
+ const date=new Date(+now-86400000).toISOString().slice(0,10),marker=join(home,'summary.sent');
+ if(existsSync(marker)&&readFileSync(marker,'utf8')===date)return;
+ sending=true;
+ try{
+   Object.assign(runtime,{summaryFactory:f,summaryDay:date});
+   const rows=daily.runInContext(runtime,{timeout:4000});
+   runtime.summaryFactory=null;
+   const msg=rows.map(r=>r.unit+' '+(r.g/1000).toFixed(3)+' kg / '+r.count+' cartons / '+r.flagged+' checks').join(' · ');
+   if(await notify('daily',date+' '+msg,true))writeFileSync(marker,date);
+ }catch{console.warn('Daily digest unavailable')}finally{sending=false}
+}
 function nightly(){
  for(const [k,v] of sessions)if(v.expires<=Date.now())sessions.delete(k);
  const today=d=>new Date(d+19800000).toISOString().slice(0,10);
  const last=lastCopy();
  inspectAlerts(read().data?.factory);
  if(!read().data)return;
+ void sendDigest(read().data.factory);
  try{
    if(!last||today(Date.parse(last))<today(Date.now()))backup();
    else retryMirror();

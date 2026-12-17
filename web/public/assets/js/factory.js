@@ -18,7 +18,7 @@ function changeFactory(factory,input,record) {
   const unit=units.find(u=>u.code===input.unit);
   const name=String(input.name??'').trim().replace(/\s+/g,' ');
   const sameName=value=>value.toLowerCase()===name.toLowerCase();
-  if(['addUnit','renameUnit','addCompany'].includes(input.action) && (!name || name.length>80))
+  if(['addUnit','renameUnit','addCompany'].includes(input.action) && (!name || name==='*' || name.length>80))
     return {result:'invalid'};
   switch(input.action){
     case 'addCompany':

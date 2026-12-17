@@ -34,7 +34,7 @@ function billList(f,kind){
  return rowsOf(f,kind).filter(e=>dueFor(f,e)>0).map(e=>[e.id,[e.id,e.vendor||e.name||e.unit,e.bill||e.month||e.end,cash(dueFor(f,e))].join(' · ')]);
 }
 function dueGrid(f,kind){
- return panel('balance',grid(['ref','name','due','value','balance'],rowsOf(f,kind).slice().reverse().map(e=>[e.id,[e.vendor||e.name||e.unit,e.bill||e.month||e.end].join(' · '),e.due,cash(e.value),cash(dueFor(f,e))])));
+ return panel('balance',grid(['ref','name','due','value','balance'],rowsOf(f,kind).slice().reverse().map(e=>[e.id,[e.vendor||e.name||e.unit,e.bill||e.month||e.end].join(' · '),e.due,cash(e.value+(e.tax||0)),cash(dueFor(f,e))])));
 }
 let lastStation='',dateFilter=null;
 function mountMill(page,data){
@@ -60,9 +60,9 @@ function mountMill(page,data){
    F('rate',Q+num('tpm','TPM','','0.01')+choose('direction','direction',['Z','S'])+moneyBox('rate','rate'),true)+
    rateTable(f));break;
  case 'purchases':
-  out=pair(F('buy',U+C+choose('ref','supplierName',by('vendor').map(v=>[v.id,v.name]))+box('bill','bill')+Q+G+moneyBox('value','totalValue')+box('due','due','date',today)+N,true),
+  out=pair(F('buy',U+C+choose('ref','supplierName',by('vendor').map(v=>[v.id,v.name]))+box('bill','bill')+Q+G+moneyBox('value','net5')+num('gst','gst5',0,'0.01')+choose('order','order5',by('booking').filter(r=>pendingOrder(f,r)).map(r=>[r.id,r.bill+' · '+r.q+' · '+r.vendor]),'',true)+box('due','due','date',today)+N,true),
    F('vendor',name+N,!by('vendor').length,false)+by('vendor').map(v=>setupRename('vendorEdit',v.name,v.id,v.version||v.id)).join('')+pay('payVendor','buy')+F('opening',U+C+Q+G+V+N)+panel('supplierName',grid(['supplierName','value','balance'],by('vendor').map(v=>{
-    const bills=by('buy').filter(r=>r.vendor===v.name);return [v.name,cash(total(bills,r=>r.value)),cash(total(bills,r=>dueFor(f,r)))]
+    const bills=by('buy').filter(r=>r.vendor===v.name);return [v.name,cash(total(bills,r=>r.value+(r.tax||0))),cash(total(bills,r=>dueFor(f,r)))]
    }))))+dueGrid(f,'buy')+log('buy','payVendor','opening');break;
  case 'inventory':{
    const transit=[...b.transit.values()].filter(v=>v.left);

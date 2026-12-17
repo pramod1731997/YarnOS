@@ -2,7 +2,7 @@ function packingPage(page,view,owner,f){
  const opts=view.pool.map(i=>[i.key,[i.transfer||'',i.mid,i.side,i.colour,i.spec].join(' · ')]);
  const final=view.batches.filter(v=>v.final);
  const input='<div id="scaleRow"><button type="button" id="scaleButton" hidden>'+t('scaleConnect')+'</button><small id="scaleStatus" aria-live="polite">'+t('scaleManual')+'</small></div>'+when()+choose('station','station',opts.concat(final.map(b=>['exit:'+b.id,t('final')+' '+b.id+' · '+b.worker])))+
- num('cones','cones',15,1).replace('min="0"','min="1"')+num('gross','gross')+num('tare','tare')+
+ num('cones','cones',15,1).replace('min="0"','min="1"')+num('gross','gross')+num('tare','tare')+choose('mark','mark5',['1','2'],'',true)+
  '<div id="heatChoice" class="wide"></div><div id="batchChoice"></div><div class="reading" id="netRead"></div>';
  const controls=owner?detail('series','<p>'+seriesOf(f)+'</p>'+formFor('resetSeries','',true,false))+
  formFor('voidPack',box('serial','scan')+box('note','note')):'';

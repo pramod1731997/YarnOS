@@ -18,7 +18,7 @@ test('service worker contains all local dependencies and never caches API reques
  vm.runInContext(read('sw.js'),sw);
  const files=JSON.parse(vm.runInContext('JSON.stringify(files)',sw));
  assert.equal(files.length,new Set(files).size);
- assert.match(vm.runInContext('cacheName',sw),/^yarnos-release-42-/);
+ assert.match(vm.runInContext('cacheName',sw),/^yarnos-release-50-/);
  for(const [,path] of html.matchAll(/(?:href|src)="([^"]+)"/g))assert(files.includes('/'+path),path);
  for(const path of files.filter(v=>v!=='/'))assert(read(path.slice(1)).length);
  for(const path of ['/api/events','/access','/access/sync'])handled.fetch({request:{method:'GET',url:'https://unit.test'+path},respondWith(){assert.fail('API cached')}});
@@ -130,4 +130,19 @@ test('engineer dashboard matches three machines over two units and both October 
  assert(engineerPanel(f).includes(cash(450000)));
  assert.equal(payQuote(f,p,h.date,'2026-10-15').earned+payQuote(f,p,'2026-10-16','2026-10-31').earned,450000);
  })()`)
+});
+
+test('5.0 capacity, cash limits, weekly stock planning and statistical packing checks',()=>{
+ run(`{
+ const f={units:[{code:'U01'}],ledger:[],machines:[],companies:['A']};
+ const x={unit:'U01',q:'Q',date:'2026-11-13'};
+ f.ledger.push({...x,kind:'buy',g:150000,value:1500000},{...x,kind:'issue',g:140000,value:1400000},
+ {...x,kind:'policy5',lead:3,days:15,cash:105000,denier:82},{...x,kind:'quote',ref:'V',price:10000,gst:500});
+ const p=plan5(f,'2026-11-14')[0];
+ assert.equal(p.order,10000);assert.equal(p.gap,170000);assert(p.urgent);
+ assert.equal(capacity5(9000,1000,82,200),47.232);
+ assert.equal(capacity5(9000,2000,82,200),23.616);
+ const band=weightBand(Array(5).fill({mid:'M',spec:'S',cones:15,gross:20000,tare:500}),'M','S');
+ assert(band[0]<1300&&band[1]>1300&&band[1]<1700);
+ }`);
 });
