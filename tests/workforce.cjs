@@ -13,7 +13,7 @@ assert.equal(response.result,expected,JSON.stringify(params)+' '+response.result
 if(expected===action&&staffActions.includes(action))v++;
 }
 await check('setup',owner);
-await check('addMachines',{unit:'U01',start:1,count:3,spindles:400});
+await check('addMachines',{unit:'U01',start:1,count:3,spindles:400,created:'2026-10-02'});
 for(const role of ['worker','helper'])await check('add',{...owner,role,login:role,unit:'U01'});
 const a={unit:'U01',fullName:'Test <name>',role:'worker',colour:'Red',pay:'staffFixed',amount:'12000',status:'staffActive',date:'2026-10-01',link:'worker'};
 await check('staffSave',a);
@@ -23,6 +23,7 @@ await check('staffSave',{...a,link:'',colour:'blue'});
 await check('staffSave',{...a,role:'helper',link:'helper'});
 await check('staffSave',{...a,role:'staffEngineer',serveU01:'on',serveU02:'on',amount:'1500'});
 const motor='U01-M01-A',reg={motor,mode:'staffRegular',id:'W0001',date:'2026-10-02'};
+await check('staffAssign',{...reg,date:'2026-10-01'},'staffOrder');
 for(const [i,m] of staffMotorIds((await view()).factory).entries())await check('staffAssign',{...reg,motor:m,id:i<3?'W0001':'W0003'});
 await check('staffAssign',{...reg,mode:'staffCover',id:'W0002'},'invalid');
 await check('staffAssign',{...reg,mode:'staffCover',id:'W0003'});
