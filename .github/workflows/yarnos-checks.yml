@@ -1,0 +1,32 @@
+name: YarnOS checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Factory regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Check JavaScript syntax
+        run: |
+          for file in server/*.mjs web/public/sw.js web/public/assets/js/*.js; do
+            node --check "$file"
+          done
+      - name: Test inventory, payroll, offline packing and backups
+        run: node --test tests/*.mjs tests/*.cjs

@@ -17,7 +17,12 @@ inService|In service from|चालू होने की तारीख|स�
 accountHelp|Use a company device for entries. Check unsynced cartons before signing out.|कंपनी के डिवाइस का उपयोग करें। साइन आउट से पहले सिंक जाँचें।|कंपनीचे उपकरण वापरा. बाहेर पडण्यापूर्वी समक्रमण तपासा.
 cartonCount|Cartons|कार्टन|कार्टन
 stationHint|Choose the matching batch for pre-weighed cones. Leave covered kg blank for the whole carton.|पहले तोले कोन का बैच चुनें। पूरे कार्टन के लिए वजन खाली छोड़ें।|आधी मोजलेल्या कोनची बॅच निवडा. पूर्ण कार्टनसाठी वजन रिकामे ठेवा.
-centre|Yarn flow|धागे का प्रवाह|सूत प्रवाह
+centre|Dashboard|डैशबोर्ड|डॅशबोर्ड
+rpmCheck|Record RPM|RPM दर्ज करें|RPM नोंदवा
+rpmDue|RPM check due|RPM जाँच बाकी|RPM तपासणी बाकी
+rpmBy|Checked by|जाँचकर्ता|तपासणारे
+rpmEngineer|Engineer|इंजीनियर|अभियंता
+rpmLog|Spindle RPM history|स्पिंडल RPM इतिहास|स्पिंडल RPM इतिहास
 atWarp|At warping|वार्पिंग पर|वार्पिंगवर
 catalog|Yarn & rates|धागा और दरें|सूत व दर
 purchases|Purchases|खरीद|खरेदी
@@ -30,7 +35,54 @@ service|Maintenance|रखरखाव|देखभाल
 reports|Reports|रिपोर्ट|अहवाल
 alerts|Alerts|सूचनाएँ|सूचना
 backup|Backup|बैकअप|बॅकअप
+heatTo|Heating and packing unit (optional)|हीटिंग व पैकिंग यूनिट|हीटिंग व पॅकिंग युनिट
+sourceMotor|Source motor for transfer|ट्रांसफर के लिए मूल मोटर|हस्तांतरणासाठी मूळ मोटर
+packLimit|Check cone count and carton tare.|कोन संख्या और खाली कार्टन जाँचें।|कोन संख्या व रिकामे कार्टन तपासा.
+hasHeat|Heat setting|हीट सेटिंग|हीट सेटिंग
+heatYes|Available|उपलब्ध|उपलब्ध
+heatNo|Unavailable|उपलब्ध नहीं|उपलब्ध नाही
+powerRating|Motor rating|मोटर क्षमता|मोटर क्षमता
+powerUnit|HP or kW|HP या kW|HP किंवा kW
+fullCone|Full cone kg with tube|ट्यूब सहित पूरा कोन किलो|ट्यूबसह पूर्ण कोन किलो
+confirmWeight|This matches a recent carton or the weight looks unusual. Have you checked the scale and carton?|वजन असामान्य या पिछली एंट्री जैसा है। जाँच लिया है?|वजन असामान्य किंवा मागील नोंदीसारखे आहे. तपासले का?
+gradeEdit|Save quality changes|गुणवत्ता बदलाव सहेजें|गुणवत्तेतील बदल जतन करा
+companyEdit|Save company name|कंपनी नाम सहेजें|कंपनी नाव जतन करा
+vendorEdit|Save supplier name|सप्लायर नाम सहेजें|पुरवठादाराचे नाव जतन करा
+gradeHelp|Open a quality to edit it. New tube weights apply to new entries. Existing cartons keep their original weight and barcode. The serial prefix stays fixed.|बदलने के लिए क्वालिटी खोलें। नया ट्यूब वजन नई एंट्री पर लागू होगा। पुराने वजन, बारकोड और नंबर का उपसर्ग नहीं बदलेंगे।|बदलासाठी गुणवत्ता उघडा. नवीन ट्यूब वजन नवीन नोंदींना लागू होईल. जुने वजन, बारकोड व क्रमांकाचा पूर्वभाग कायम राहतील.
+setupCentre|Factory settings|फैक्टरी सेटिंग्स|कारखाना सेटिंग्ज
+setupLog|Setup changes|सेटिंग बदलाव|सेटिंग बदल
+allGrades|All qualities|सभी क्वालिटी|सर्व गुणवत्ता
+packingDate|Packing date|पैकिंग तारीख|पॅकिंग दिनांक
+netOutput|Net packed|शुद्ध पैकिंग|निव्वळ पॅकिंग
+machineLabel|Machine name|मशीन का नाम|यंत्राचे नाव
+evenOnly|Use an even number of spindles for two equal motors.|बराबर मोटरों के लिए सम संख्या डालें।|समान मोटरसाठी सम संख्या द्या.
+usedNumber|This machine has history. Edit its name instead.|मशीन का इतिहास है। इसका नाम बदलें।|यंत्राची नोंद आहे. नाव बदला.
+loadingView|Still loading. Please wait.|कृपया प्रतीक्षा करें।|कृपया थांबा.
+noChange|Change a value and enter a reason.|बदलाव और कारण भरें।|बदल व कारण द्या.
+practice|Practice mode|अभ्यास मोड|सराव मोड
+trialOnly|Practice only. Entries disappear when this tab reloads or closes.|केवल अभ्यास। रीलोड या बंद करने पर डेटा मिट जाएगा।|फक्त सराव. रीलोड किंवा बंद केल्यावर नोंदी मिटतील.
+reviewCut|Reconcile the open changeover weight before posting payroll.|पहले पुराना वजन मिलाएँ।|आधी बदलावेळचे वजन जुळवा.
+reviewFinal|This machine and motor already have an exit weight for this worker and twist.|इस मशीन का अंतिम वजन पहले से दर्ज है।|या मशीनचे अंतिम वजन आधीच नोंदले आहे.
+reviewCount|Check the large difference and enter a reason.|बड़ा अंतर जाँचें और कारण भरें।|मोठा फरक तपासून कारण द्या.
+reviewFY|Resolve unassigned cartons or production exceeding company purchases and opening balances before closing.|वर्ष बंद करने से पहले आवंटन और खरीद मिलाएँ।|वर्ष बंद करण्यापूर्वी वाटप आणि खरेदी जुळवा.
 grade|Add quality|गुणवत्ता जोड़ें|गुणवत्ता जोडा
+previousRate|Old rate|पुरानी दर|जुना दर
+newRate|New ₹ per kg|नई दर ₹ प्रति किलो|नवीन दर ₹ प्रति किलो
+postedAt|Changed (IST)|बदलाव (IST)|बदल (IST)
+rateRefresh|Entries changed. Refresh Yarn & rates and try again.|दर पेज रिफ्रेश करें।|दर पान पुन्हा उघडा.
+rateEdit|Save rate change|दर में बदलाव सहेजें|दरबदल जतन करा
+rateButton|Edit rate|दर बदलें|दर बदला
+rateHistory|Rate change history|दर बदलाव इतिहास|दरबदल इतिहास
+rateEffective|Effective from|लागू तारीख|लागू दिनांक
+rateDelta|Wage change|मज़दूरी अंतर|मजुरीतील फरक
+sameRate|Enter a different rate.|अलग दर दर्ज करें।|वेगळा दर भरा.
+useRateEdit|Use Edit rate on the existing row to review the change.|पुरानी दर की पंक्ति से दर बदलें।|आधीच्या नोंदीमधून दर बदला.
+rateLocked|A posted slip, approved clearance or closed year is protected. Choose a later date.|वेतन पर्ची, अंतिम हिसाब या बंद वर्ष सुरक्षित है। बाद की तारीख चुनें।|वेतनपत्रक, अंतिम हिशेब किंवा बंद वर्ष सुरक्षित आहे. पुढील तारीख निवडा.
+rateHint|Use the original date to correct a mistake or a later date to start a new rate. The next scheduled rate is preserved.|गलती सुधारने के लिए मूल तारीख या नई दर के लिए बाद की तारीख चुनें। अगली दर सुरक्षित रहेगी।|चूक दुरुस्तीसाठी मूळ तारीख किंवा नवीन दरासाठी पुढील तारीख निवडा. पुढचा दर कायम राहील.
+engineerPay|Engineer salary|इंजीनियर वेतन|अभियंत्याचे वेतन
+addEngineer|Add engineer|इंजीनियर जोड़ें|अभियंता जोडा
+engineerMonth|Full month at current rate|वर्तमान दर पर पूरा महीना|सध्याच्या दराने पूर्ण महिना
+engineerInfo|Select the units the engineer maintains. No login is needed. Pay is prorated by covered machine days on each half-month slip.|सेवा की यूनिट चुनें। लॉगिन आवश्यक नहीं। हर पखवाड़े में मशीन और सेवा के दिन के अनुसार वेतन मिलता है।|सेवेची युनिट निवडा. लॉगिन लागत नाही. प्रत्येक पंधरवड्यात मशीन आणि सेवेच्या दिवसांनुसार वेतन मिळते.
 rate|Set ₹ per kg|प्रति किलो दर तय करें|प्रति किलो दर ठरवा
 vendor|Add supplier|आपूर्तिकर्ता जोड़ें|पुरवठादार जोडा
 buy|Enter invoice|बिल दर्ज करें|बिल नोंदवा
@@ -152,3 +204,29 @@ ledger|Movements|लेनदेन|व्यवहार`.split('\n')){
  const [key,...values]=line.split('|');words[key]=values;
 }
 const millScreens=['centre','catalog','purchases','inventory','packing','warping','payroll','costs','service','reports','alerts','backup'];
+Object.assign(words,{
+ pendingWarning:['PENDING – DO NOT DISPATCH','लंबित – माल न भेजें','प्रलंबित – माल पाठवू नका'],
+ pendingSlip:['Print pending slip','लंबित पर्ची छापें','प्रलंबित पावती छापा'],
+ reprint:['REPRINT','दोबारा छपाई','पुनर्मुद्रण'],
+ scaleConnect:['Connect digital scale','डिजिटल तराजू जोड़ें','डिजिटल काटा जोडा'],
+ scaleStop:['Disconnect scale','तराजू हटाएँ','काटा डिस्कनेक्ट करा'],
+ scaleWaiting:['Waiting for stable kg','स्थिर वजन की प्रतीक्षा','स्थिर वजनाची प्रतीक्षा'],
+ scaleManual:['Manual weighing','हाथ से वजन भरें','वजन स्वतः भरा'],
+ scaleReady:['Stable reading','स्थिर वजन','स्थिर वजन']
+});
+Object.assign(words,{
+ heatMove:['Move to heat-setting','हीट सेटिंग में भेजें','हीट सेटिंगला पाठवा'],
+ heatStage:['Heat-setting batch','हीट सेटिंग बैच','हीट सेटिंग बॅच'],
+ steamLoss:['Record steaming loss','भाप से घटा वजन दर्ज करें','वाफेमुळे घटलेले वजन नोंदवा'],
+ voidSlip:['Void and reissue payslip','वेतन पर्ची रद्द करके फिर जारी करें','वेतन पावती रद्द करून पुन्हा द्या'],
+ signedChange:['Adjustment ₹ (+ or −)','समायोजन ₹ (+ या −)','समायोजन ₹ (+ किंवा −)'],
+ voided:['VOIDED','रद्द','रद्द'],
+ carried:['Already paid','पहले दिया','आधी दिलेले'],
+ replacement:['Replacement slip','नई पर्ची','नवीन पावती'],
+ alertTest:['Send test alert','परीक्षण सूचना भेजें','चाचणी सूचना पाठवा'],
+ alertSent:['Test alert sent','परीक्षण सूचना भेजी गई','चाचणी सूचना पाठवली'],
+ alertFailed:['Check alert settings and connection','सूचना सेटिंग और कनेक्शन जाँचें','सूचना सेटिंग आणि जोडणी तपासा']
+});
+words.edition=['Production Hardened Edition','उत्पादन के लिए उन्नत संस्करण','उत्पादनासाठी सुधारित आवृत्ती'];
+words.unlockRequired=['Sign in again to sync','सिंक के लिए फिर लॉगिन करें','सिंकसाठी पुन्हा लॉगिन करा'];
+words.localRef=['Local ID ending','स्थानीय आईडी के अंतिम अंक','स्थानिक आयडीचा शेवट'];

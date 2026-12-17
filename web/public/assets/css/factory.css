@@ -92,3 +92,127 @@ button:focus-visible{outline:3px solid #d79410}
 #pad .keys button{margin:0}
 #netRead svg{flex-shrink:0}
 body.night #packForm input.focusField{background:#54451c;color:white}
+.sticker.pending{border:3px dashed currentColor;overflow-wrap:anywhere}
+.sticker .badge,.sticker.pending strong{border:2px solid currentColor;padding:2px 5px}
+#paper .sticker.pending{display:flex;flex-direction:column;justify-content:space-evenly;font-size:10pt}
+#paper .sticker.pending strong{font-size:14pt}
+#scaleRow{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* Owner reviews and the seven-day production register */
+.trend,.setupTrail,#payDesk{margin:16px 0;padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:20px}
+.setupTrail h2,#payDesk h2,.trend h2{margin:0}
+.setupTrail progress{width:100%;height:7px;accent-color:var(--brand);margin:12px 0}
+.setupTrail button{font-size:13px;min-height:36px;padding:6px 10px;margin:3px 5px 3px 0}
+.setupTrail button.done{background:var(--soft);color:var(--ok);border-color:transparent}
+.trend{display:grid;grid-template-columns:minmax(195px,1fr) minmax(0,3fr);gap:30px;align-items:center}
+.trend strong{background:var(--soft);color:var(--brand);padding:4px 8px;border-radius:15px}
+.trend small,.trend p{color:var(--sub);font-size:13px}
+.trend h2{font-size:26px;letter-spacing:-1px;overflow-wrap:anywhere}
+.barWeek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;text-align:center;align-items:end}
+.barWeek b,.barWeek small{font-size:11px;font-weight:600;overflow-wrap:anywhere}
+.barWeek span{margin:6px auto;display:flex;align-items:end;height:82px;border-radius:6px;max-width:64px;background:var(--soft)}
+.barWeek i{display:block;width:100%;min-height:2px;background:var(--brand);border-radius:6px}
+.barWeek div:last-child i{background:#c1df49}
+#payDesk .row{align-items:center;flex-wrap:wrap}
+#payDesk label{display:flex;align-items:center;gap:8px}
+#payDesk input{max-width:165px}
+#pcSecret input{font:14px monospace}
+.panel a{color:var(--brand);font-weight:600;text-underline-offset:3px}
+#traceResult h3,#traceResult p,.panel p{overflow-wrap:anywhere}
+#splitRemaining,#checkResult{color:var(--brand);font-weight:650;align-self:center}
+@media(max-width:760px){
+ .trend{grid-template-columns:1fr;gap:18px}
+ .barWeek{gap:3px}.barWeek small,.barWeek b{font-size:10px}
+ #payDesk label{display:grid;gap:3px}
+ .trend,.setupTrail,#payDesk{padding:12px}
+}
+
+.guideBar,.guideTop{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.guideBar{margin-top:8px}
+#guideOpen{font-size:14px;border-radius:22px;background:var(--soft);color:var(--brand);border:0;padding:8px 14px;min-height:40px}
+#guideOpen::before{content:'?';display:inline-grid;place-items:center;width:20px;height:20px;margin-right:7px;border-radius:50%;background:var(--brand);color:var(--panel)}
+#guide{width:min(480px,94vw);max-height:85dvh;overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:clamp(14px,4vw,24px);box-shadow:0 16px 54px #081b1740}
+#guide::backdrop{background:#0c201dc2}
+#guideClose{font-size:24px;padding:0;border-radius:50%;width:40px;height:40px;min-height:40px}
+#guideTitle{color:var(--brand)}
+#guide select{width:100%;margin:12px 0;background:var(--soft);color:var(--ink)}
+#guide ol{list-style:none;padding:0;counter-reset:step}
+#guide li{display:flex;align-items:flex-start;gap:12px;margin:14px 0;line-height:1.55;overflow-wrap:anywhere}
+#guide li::before{counter-increment:step;content:counter(step);display:grid;place-items:center;flex:0 0 28px;height:28px;background:var(--soft);color:var(--brand);font-weight:bold;border-radius:50%}
+#guide h2{font-size:21px;margin:12px 0}
+#guide p{margin:0;padding:14px;border-radius:12px;background:var(--soft);color:var(--brand);line-height:1.6}
+@media print{.guideBar,#guide{display:none!important}}
+
+/* Owner workspace */
+.yd{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.yd-head,.yd-title,.yd-controls,.yd-item,.yd .yd-task{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.yd-head,.yd-controls,.yd-title{flex-wrap:wrap}
+.yd h1,.yd h2,.yd p,.yd .trend,.yd .panel{margin:0}
+.yd h1{font-size:clamp(26px,4cqw,40px);letter-spacing:-.045em;line-height:1.25}
+.yd h2{font-size:19px;letter-spacing:-.02em}
+.yd-head small{letter-spacing:.14em;font-weight:700;font-size:11px;color:var(--sub)}
+.yd-tabs{display:flex;align-items:stretch;flex-wrap:wrap;gap:4px;padding:4px;border-radius:15px;background:var(--soft)}
+.yd button,body.night .yd button{min-height:38px;border:none;color:inherit;background:transparent;padding:8px 12px;font-weight:600;border-radius:11px;font-size:14px;white-space:normal;overflow-wrap:anywhere}
+.yd button:hover,body.night .yd button:hover{background:var(--soft);filter:brightness(.94)}
+.yd .yd-tabs button[aria-pressed=true],body.night .yd .yd-tabs button[aria-pressed=true]{color:var(--bg);background:var(--ink)}
+.yd-controls{align-items:end;justify-content:start}
+.yd-controls label{flex:1;min-width:min(140px,100%);max-width:270px;display:grid;gap:4px;font-size:12px;color:var(--sub)}
+.yd-controls select,.yd-controls input{margin:0;padding:9px 10px;width:100%;min-width:0;min-height:42px;font-size:14px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:11px}
+.yd .yd-note,.yd-card p,.yd-item small{font-size:13px;color:var(--sub)}
+.yd .yd-note{margin-top:-7px}
+.yd-band,.yd-stock,.yd-split,.yd-grid,.yd-pair{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.yd-band{gap:0;border-radius:22px;background:radial-gradient(ellipse at top right,#316c57,transparent 80%),#113f35;color:white;padding:12px}
+.yd-band button,.night .yd .yd-band button{display:flex;flex-direction:column;align-items:start;gap:5px;text-align:left;padding:12px 16px;min-width:0}
+.yd-band small{color:#c8e3d9;font-size:13px;font-weight:500}
+.yd-band strong{font-size:clamp(20px,2.6cqw,32px);letter-spacing:-.04em;line-height:1.3}
+.yd-band button:first-child strong{color:#dcf888}
+.yd .yd-band button:hover,body.night .yd .yd-band button:hover{background:#ffffff18}
+.yd-split,.yd-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.yd-card,.yd-stock,.yd-analytics .yd-band button{background:var(--panel);border-radius:19px;padding:18px;border:1px solid var(--line);min-width:0}
+.yd-card .yd-title{margin-bottom:12px}
+.yd-card .yd-title button,.yd-controls button{background:var(--soft);color:var(--brand);font-size:13px}
+.yd .yd-task,.yd-item,body.night .yd .yd-task{width:100%;text-align:left;padding:12px 2px;border-radius:0;border-top:1px solid var(--line);font-size:14px;font-weight:500}
+.yd-task b,.yd-item b{text-align:right;color:var(--brand)}
+.yd-item small,.yd-side small{display:block}
+.yd progress{display:block;width:100%;height:7px;accent-color:var(--brand);margin-bottom:12px}
+.yd-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr))}
+.yd-machine{background:linear-gradient(145deg,#203949,#112130);color:#f4fafc;border-radius:17px;padding:16px;min-width:0}
+.yd-machine svg{width:100%;max-height:112px;margin:9px auto;display:block}
+.yd-machine .yd-title b+b{color:#8de1d4}
+.yd-machine small,.yd-machine p{color:#bcd0df;font-size:12px}
+.yd-machine .yd-title:last-child small{color:#ffd292}
+.yd-pair{gap:7px;align-items:start}
+.yd .yd-side{border-radius:10px;background:#ffffff0b;padding:8px;margin:0;border:1px solid #ffffff21;color:inherit}
+.yd .yd-side summary{padding:0;display:flex;gap:7px;align-items:center;cursor:pointer;font-size:14px;color:inherit;background:transparent;list-style:none}
+.yd-side summary b{border-bottom:4px solid;line-height:1.8}
+.yd-side p{margin:9px 0}
+.yd-side strong{font-size:12px;color:#ffcf76}
+.yd-machine button,.yd-machine button:hover,body.night .yd .yd-machine button:hover{color:#aceddc;background:#ffffff0e;padding:5px;font-size:13px;margin-top:6px}
+.yd-factory{background:#101d29;border-radius:22px;padding:20px;color:#f1f6ff;--sub:#b1c7dc;--soft:#233849;--ink:#e6f5ff;--bg:#14232e;--panel:#1c3142;--line:#395063;--brand:#a7eee1}
+.yd-factory .yd-band{background:#1d3446}
+.yd-analytics .yd-band{background:none;gap:12px;padding:0;color:var(--ink)}
+.yd-analytics .yd-band small{color:var(--sub)}
+.yd-analytics .yd-band button:first-child strong{color:var(--brand)}
+.yd .yd-stock .stage{padding:0;align-items:center;text-align:center}
+.yd-stock .stage svg{width:min(90px,100%);height:70px}
+.yd .quick button{background:var(--soft);color:var(--ink)}
+@container (max-width:840px){
+ .yd-band,.yd-stock{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .yd .trend{grid-template-columns:1fr}
+ .yd-split{grid-template-columns:minmax(0,1fr)}
+ .yd-band button,.night .yd .yd-band button{padding:10px}
+ .yd-tabs button{padding:8px;font-size:13px;flex:1}
+ .yd-tabs{width:100%}
+}
+@media(max-width:600px){
+ .yd{gap:12px}.yd-factory{padding:12px}.yd-controls label{min-width:115px}
+ .yd-card,.yd-stock,.yd-machine{padding:12px}.yd-band{padding:5px}.yd-band small{font-size:12px}
+ .yd .yd-note{margin-top:0}.yd-side summary{flex-wrap:wrap}
+}
+.setupLinks{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.setupLinks button,.practiceLink{background:var(--soft);color:var(--brand);border:1px solid var(--line);padding:10px 13px;border-radius:12px;text-decoration:none;font-weight:600}
+.setupEdit{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:12px 0 4px;overflow-wrap:anywhere}
+.setupEdit summary{color:var(--brand);cursor:pointer;padding:14px}
+.setupEdit form{padding:12px}
+#trialFlag{background:#fadc79;color:#232917;padding:14px;border-radius:12px;text-align:center;font-weight:bold}
+@media(max-width:650px){.setupEdit .entry{grid-template-columns:1fr}.setupLinks button{flex:1 1 130px}}

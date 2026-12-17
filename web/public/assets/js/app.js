@@ -12,12 +12,15 @@ const pages=sections.flat()
 const navPaths=['M3 12l9-9 9 9v9H3z M9 21v-6h6v6','M3 4h18v15H3z M7 9v5m5-5v5m5-5v5','M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10','M3 5h18v15H3z M3 11h18M8 8h8M8 15h8','M3 7h16l-4-4M21 17H5l4 4','M2 4h3l3 12h11l3-9H6M9 20h1m8 0h1','M3 4h10l9 9-9 9-10-10z M8 8h1','M4 20c0-8 13-8 13 0 M10 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8 M17 6q6 3 1 6m0 3q4 1 4 5','M3 5h18v14H3z M3 10h18m-6 5h3','M14 2L4 14h7l-1 8 10-13h-8z','M21 6l-4 4-4-4 4-4q-9-1-7 9l-8 8 3 3 8-8q9 2 8-8z','M4 21v-8m8 8V3m8 18V9','M4 17h16l-2-4V9a6 6 0 0 0-12 0v4z M10 20h4','M2 21V9l7 4V8l7 4V3h5v18z','M12 2l9 4v6q-1 6-9 10Q4 18 3 12V6z M8 12l3 3 5-6','M2 3h15v13H2z M15 10h7v12h-7z M6 20h5','M3 12h5l3-9 3 17 3-8h5','M3 12a9 9 0 1 1 3 7 M3 6v6h6 M12 8v6l4 2']
 function icon(k){return '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24"><path d="'+navPaths[pages.indexOf(k)]+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'}
 function draw(data){
+  disconnectScale();
   currentView=data;
   signedIn=true;
+  connectUpdates();
   setLanguage(data.me.language);
   const own=data.me.role==='owner',f=data.factory;
   if(!own)screen='packing';
   else if(!pages.includes(screen))screen='centre';
+  setGuide(screen,own);
   el('toggle').hidden=!own;
   el('account').textContent=[data.me.login,t(data.me.role),data.me.unit].filter(Boolean).join(' · ');
   el('signOut').hidden=false;
@@ -38,7 +41,13 @@ function draw(data){
   if(screen==='workers')mountStaff(page,data);
   else if(screen==='people')page.innerHTML=people(data);
   else if(screen==='devices')page.innerHTML=devicePage(data);
-  else if(screen==='activity')page.innerHTML=activityPage(data);
+  else if(screen==='activity'){
+    page.innerHTML=activityPage(data);
+    el('auditSearch').oninput=e=>{
+      const filter=e.target.value.trim().toLowerCase();
+      for(const node of el('auditRows').children)node.hidden=!node.textContent.toLowerCase().includes(filter);
+    };
+  }
   else mountMill(page,data);
   if(screen!=='workers'){
     const i=['inventory','catalog','purchases'].includes(screen)?0:screen==='warping'?3:['reports','costs','payroll'].includes(screen)?2:1;
@@ -54,13 +63,22 @@ async function refresh() {
 }
 async function start(){
   setLanguage(previewStore.getItem('yarnos.lang')||'en');
+  if(practice){
+    const demo=initialFactory(),id=previewId();
+    demo.companies=['Demo A','Demo B'];
+    demo.ledger=[{kind:'grade',date:staffToday(),id:'E000001',q:'CR82',name:'PTY 82/34 SD Crimp',tube:80,low:25000}];
+    sessionId=id;
+    previewStore.setItem(storageKey,JSON.stringify({factory:demo,users:[{login:'demo',role:'owner',enabled:true,language}],devices:[{id,login:'demo',state:'approved',label:'Practice'}],logs:[]}));
+    el('trialFlag').hidden=false;el('trialFlag').textContent=t('trialOnly');
+    return refresh();
+  }
   const state=await request('init');
   if(typeof state.ownerExists !== 'boolean') throw new Error('Setup unavailable');
   setup=!state.ownerExists;
   loginForm();
 }
 async function run(action,fields={}) {
-  if(busy) return;
+  if(busy){if(pages.includes(action))say('loadingView');return}
   if(pages.includes(action)||action==='edit'||action==='cancel'){closeDrawer();window.scrollTo(0,0)}
   busy=true;
   say('');
@@ -72,15 +90,10 @@ async function run(action,fields={}) {
     }
     else {
       if(action==='pack')lastStation=fields.station;
-      if(fields.label) {
-        fields.label=fields.label.trim();
-        if(!fields.label) return say('invalid');
-        previewStore.setItem('yarnos.label',fields.label);
-      }
       const response=await request(action,fields);
       if(response.result==='expired') return loginForm('expired');
       if(response.result!==action) return say(response.result);
-      if(action==='ship'){previewStore.setItem('yarnos.warp',fields.warp);previewStore.setItem('yarnos.consuming',fields.company)}
+      if(action==='ship'||action==='dispatchList'){previewStore.setItem('yarnos.warp',fields.warp);previewStore.setItem('yarnos.consuming',fields.company)}
       if(response.receipt)lastReceipt=response.receipt;
       if(response.queued)queuedMsg=true;
       if(action==='addMachines'||action==='saveMachine'){
@@ -92,7 +105,8 @@ async function run(action,fields={}) {
       if(action==='setup'||action==='login') {
         setup=false;
         screen='home';
-        timer=setTimeout(()=>run('logout'),29*60*1000);
+        const lock=()=>{if(busy)timer=setTimeout(lock,250);else run('logout')};
+        timer=setTimeout(lock,29*60*1000);
       }
     }
     await refresh();
@@ -117,8 +131,22 @@ root.addEventListener('submit',event=>{
   if(!form.dataset.action||busy)return;
   if(form.dataset.action==='pack'&&!standalone&&currentView?.entry&&pendingEntries().length&&navigator.onLine!==false)syncPending();
   if(form.dataset.action==='pack'&&form.elements.namedItem('batch')&&!form.elements.namedItem('batch').value&&!window.confirm(t('untagged')))return;
-  if(['payrun','settleBatch','closeBatch','resetSeries','finishYear','reopenYear','voidPack','payBalance','payVendor','payBill','ship','sale'].includes(form.dataset.action)&&!window.confirm(t('confirmPost')))return;
-  run(form.dataset.action,Object.fromEntries(new FormData(form)));
+  if(['gradeEdit','vendorEdit','companyEdit','dispatchList','allocate','collectSale','voidSlip','steamLoss','payrun','settleBatch','closeBatch','resetSeries','finishYear','reopenYear','voidPack','payBalance','payVendor','payBill','ship','sale'].includes(form.dataset.action)&&!window.confirm(t('confirmPost')))return;
+  const fields=Object.fromEntries(new FormData(form));
+  if(fields.station&&form.dataset.action==='pack'){
+    const view=currentView.entry||entryView(currentView.factory,currentView.me);
+    const src=view.pool.find(s=>s.key===fields.station);
+    const cones=Number(fields.cones),gross=Math.round(Number(fields.gross)*1000);
+    const average=(gross-Math.round(Number(fields.tare)*1000))/cones;
+    const recent=currentView.entry?.recent||livePacks(currentView.factory);
+    const match=recent.slice(-5).some(c=>c.date===fields.date&&c.spec===src?.spec&&c.gross===gross&&c.cones===cones);
+    if(cones>(src?.spindles||400)||Number(fields.tare)<=0)return say('packLimit');
+    if(match||cones>30||src?.fullCone&&average>src.fullCone*1.1||average<(src?.tube||0)+50){
+      if(!window.confirm(t('confirmWeight')))return;
+      fields.override='checked';
+    }
+  }
+  run(form.dataset.action,fields);
 });
 root.addEventListener('click',event=>{
   const tool=event.target.closest('button[data-tool]');
@@ -159,7 +187,7 @@ el('toggle').onclick=()=>{
  const visible=document.body.classList.toggle('drawer');
  el('toggle').setAttribute('aria-expanded',String(visible));
 };
-el('signOut').onclick=()=>run('logout');
+el('signOut').onclick=()=>practice?window.close():run('logout');
 window.addEventListener('click',e=>{if(!e.target.closest('aside,#toggle'))closeDrawer()});
 window.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 run('retry');

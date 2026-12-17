@@ -1,7 +1,8 @@
 // Browser storage, session database and the shared API request adapter.
 
 // The downloadable single-device demonstration has a private browser-local account list.
-const standalone = ['file:', 'content:'].includes(location.protocol) || location.hostname === 'appassets.androidplatform.net';
+const practice=location.search==="?practice=1";
+const standalone = practice || ['file:', 'content:'].includes(location.protocol) || location.hostname === 'appassets.androidplatform.net';
 // Android file providers may expose an opaque origin with no persistent storage.
 function openStorage() {
   try {
@@ -15,7 +16,7 @@ function openStorage() {
     return null;
   }
 }
-const persistentStore = openStorage();
+const persistentStore = practice?null:openStorage();
 const volatileData = new Map();
 const previewStore = persistentStore ?? {
   getItem: key => volatileData.get(key) ?? null,
@@ -28,17 +29,17 @@ function previewId() {
 }
 const storageKey = 'yarnos.preview.access.v1';
 
-async function localRequest(input) {
-  const db = JSON.parse(previewStore.getItem(storageKey)) || {users:[],devices:[],logs:[]};
+async function localRequest(input, serverDb, persist) {
+  const db = serverDb || JSON.parse(previewStore.getItem(storageKey)) || {users:[],devices:[],logs:[]};
   db.factory ??= initialFactory();
   const {action,target,label} = input;
   const login = input.login?.trim().toLowerCase();
   const device = db.devices.find(d=>d.id===sessionId && d.state==='approved');
   const user = db.users.find(u=>u.login===device?.login && u.enabled);
-  function record(result, subject='', actor=user?.login || login, name=device?.label || label) {
-    db.logs.unshift({actor,action:result,target:subject,device:name,deviceId:device?.id,at:new Date().toISOString()});
+  function record(result, subject='', actor=user?.login || login, name=device?.label || db.devices.find(d=>d.id===subject)?.label || label, audit={}) {
+    db.logs.unshift({...audit,actor,action:result,target:subject,device:name,deviceId:device?.id,at:new Date().toISOString()});
     if(device) device.lastSeen=new Date().toISOString();
-    previewStore.setItem(storageKey,JSON.stringify(db));
+    if(persist)persist(db);else previewStore.setItem(storageKey,JSON.stringify(db));
     return {result};
   }
   if(action==='init') return {ownerExists:db.users.length>0};
@@ -85,13 +86,17 @@ async function localRequest(input) {
 async function request(action, fields={}) {
   const input={...fields,action,language};
   if(standalone) {
+    if(action==='login'||action==='setup')input.client=clientId();
     if(persistentStore && navigator.locks) return navigator.locks.request(storageKey,()=>localRequest(input));
     return localRequest(input);
   }
+  if(action==='view'||action==='init'){
+    try{return await sharedRequest(input)}catch{ return sharedRequest(input) }
+  }
   return sharedRequest(input);
 }
-async function sendRequest(input){
-  const response=await fetch('/access',{signal:AbortSignal.timeout(12000),
+async function sendRequest(input,url='/access'){
+  const response=await fetch(url,{signal:AbortSignal.timeout(12000),
     method:'POST', headers:{'Content-Type':'application/json','X-YarnOS':'1'}, body:JSON.stringify(input)
   });
   if(response.status===429) return {result:'limited'};

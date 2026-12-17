@@ -1,7 +1,59 @@
 // Shared domain layer. All stored weights are grams and amounts are paise.
-const millActions=['grade','rate','vendor','buy','payVendor','move','receive','issue','pack','resetSeries','allocate','ship','returnKg','consume','countWarp','absence','advance','settleBatch','closeBatch','payrun','payBalance','expense','electric','repairJob','finishJob','payBill','adjust','materials','sale','voidPack','labelPrint','opening','finishYear','reopenYear'];
-const ledger=f=>f.ledger||[];
-const rowsOf=(f,kind)=>ledger(f).filter(r=>r.kind===kind);
+const millActions=['gradeEdit','companyEdit','vendorEdit','rateEdit','rpmCheck','dispatchList','collectSale','voidSlip','heatMove','steamLoss','grade','rate','vendor','buy','payVendor','move','receive','issue','pack','resetSeries','allocate','ship','returnKg','consume','countWarp','absence','advance','settleBatch','closeBatch','payrun','payBalance','expense','electric','repairJob','finishJob','payBill','adjust','materials','sale','voidPack','labelPrint','opening','finishYear','reopenYear'];
+// A renamed master keeps its original ledger identity. Project current labels on read.
+const masterViews=new WeakMap();
+function ledger(f){
+ const raw=f.ledger||[],old=masterViews.get(raw);
+ if(old?.length===raw.length)return old.view;
+ const grades=new Map(),codes=new Map(),vendors=new Map(),companies=new Map();
+ for(const e of raw){
+   if(e.kind==='gradeEdit'){
+     grades.set(e.ref,e);
+     for(const code of e.aliases)codes.set(code,e.code);
+   }
+   if(e.kind==='vendorEdit')vendors.set(e.ref,e);
+   if(e.kind==='companyEdit')for(const name of e.aliases)companies.set(name,e.name);
+ }
+ const current=x=>companies.get(x)||x;
+ const spec=s=>s&&s.replace(/^[^/]+/,q=>codes.get(q)||q);
+ const view=(!grades.size&&!vendors.size&&!companies.size)?raw:raw.map(e=>{
+   if(['gradeEdit','vendorEdit','companyEdit'].includes(e.kind))return e;
+   const v={...e};
+   if(e.kind==='grade'&&grades.has(e.id)){
+     const g=grades.get(e.id);
+     Object.assign(v,{original:e.q,name:g.name,tube:g.tube,low:g.low,version:g.id,aliases:g.aliases});
+   }
+   if(e.kind==='vendor'&&vendors.has(e.id))Object.assign(v,{name:vendors.get(e.id).name,version:vendors.get(e.id).id});
+   if(e.kind==='buy'&&vendors.has(e.ref))v.vendor=vendors.get(e.ref).name;
+   if(e.q)v.q=codes.get(e.q)||e.q;
+   if(e.spec)v.spec=spec(e.spec);
+   if(e.station)v.station={...e.station,spec:spec(e.station.spec)};
+   if(e.company)v.company=current(e.company);
+   if(e.parts)v.parts=e.parts.map(p=>({...p,company:current(p.company)}));
+   return v;
+ });
+ masterViews.set(raw,{view,length:raw.length});return view;
+}
+const reservedQuality=(f,q,except)=>rowsOf(f,'grade').some(g=>g.id!==except&&(g.q===q||g.aliases?.includes(q)));
+const billKey=s=>s.trim().toUpperCase().replace(/\s+/g,' ');
+
+// The event list is append-only. Index payment references once per revision.
+const paymentCache=new WeakMap();
+function paymentIndex(f){
+ const a=ledger(f);let index=paymentCache.get(a);
+ if(index?.size===a.length)return index;
+ const paid=new Map(),voided=new Set();
+ for(const r of a){
+   if(r.kind==='voidSlip')voided.add(r.ref);
+   if(['payVendor','payBill','payBalance','collectSale'].includes(r.kind))paid.set(r.ref,(paid.get(r.ref)||0)+r.value);
+ }
+ index={size:a.length,paid,voided};paymentCache.set(a,index);return index;
+}
+const isVoided=(f,id)=>paymentIndex(f).voided.has(id);
+function rowsOf(f,kind){
+ const entries=ledger(f).filter(r=>r.kind===kind);
+ return kind==='payrun'?entries.filter(r=>!isVoided(f,r.id)):entries;
+}
 const total=(a,fn)=>a.reduce((s,v)=>s+fn(v),0);
 const kg=g=>(g/1000).toFixed(3);
 const cash=p=>'₹'+(p/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -33,15 +85,55 @@ const clean=(v,len=80)=>{const s=String(v??'').trim();insist(s&&s.length<=len);r
 const personAt=(p,d)=>p?.history.findLast(h=>h.date<=d);
 const gradeOf=(f,q)=>rowsOf(f,'grade').find(r=>r.q===q);
 const specOf=m=>[m.quality,m.tpm,m.direction].join('/');
-const rateAt=(f,spec,d)=>rowsOf(f,'rate').filter(r=>r.spec===spec&&r.date<=d).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
-const ownerOf=(f,c)=>ledger(f).findLast(r=>r.kind==='allocate'&&r.serial===c.serial)?.company||c.company||'';
+// Rate amendments are separate ledger events. Keep original cartons and slips immutable.
+function effectiveRates(f){
+ const map=new Map();
+ for(const r of ledger(f))if(r.kind==='rate'||r.kind==='rateEdit')map.set(r.spec+'|'+r.date,r);
+ return [...map.values()].sort((a,b)=>a.date.localeCompare(b.date));
+}
+const rateAt=(f,spec,d)=>effectiveRates(f).findLast(r=>r.spec===spec&&r.date<=d);
+function rateImpact(f,spec,date,rate){
+ const until=effectiveRates(f).find(r=>r.spec===spec&&r.date>date)?.date;
+ const inside=r=>r.spec===spec&&r.date>=date&&(!until||r.date<until);
+ const packs=livePacks(f).filter(r=>inside(r)&&r.payG>0&&r.rate!==rate);
+ insist(!packs.some(r=>locked(f,r.date)||payLocked(f,r.worker,r.date))&&
+   !rowsOf(f,'settleBatch').some(r=>inside(r)&&r.rate!==rate),'rateLocked');
+ const delta=total(packs,r=>costOf(r.payG,rate)-r.wage);
+ insist(Number.isSafeInteger(delta));
+ return {packs,delta,until};
+}
+// The ledger is append-only. Index allocations once per view instead of scanning it for each carton.
+const allocationCache=new WeakMap();
+function assignmentOf(f,c){
+ const entries=ledger(f);
+ let cache=allocationCache.get(entries);
+ if(!cache||cache.size!==entries.length){
+   const companies=new Map();
+   for(const e of entries)if(e.kind==='allocate')companies.set(e.serial,e);
+   cache={size:entries.length,companies};allocationCache.set(entries,cache);
+ }
+ return cache.companies.get(c.serial)||c;
+}
+function companyWeights(f,c){
+ const row=assignmentOf(f,c);
+ return row.parts || (row.company?[{company:row.company,g:c.g}]:[]);
+}
+function ownerOf(f,c){
+ const parts=companyWeights(f,c);
+ return parts.length<2?(parts[0]?.company||''):parts.map(p=>p.company+' '+kg(p.g)+' kg').join(' + ');
+}
 function livePacks(f){
  const dead=new Set(rowsOf(f,'voidPack').map(r=>r.serial));
- return rowsOf(f,'pack').filter(c=>!dead.has(c.serial));
+ const changes=new Map();
+ for(const e of rowsOf(f,'rateEdit'))for(const id of e.packIds)changes.set(id,e.rate);
+ return rowsOf(f,'pack').filter(c=>!dead.has(c.serial)).map(c=>{
+   const rate=changes.get(c.id);
+   return rate?{...c,rate,wage:costOf(c.payG,rate)}:c;
+ });
 }
-function books(f){
- const stock=new Map(),transit=new Map(),packed=new Map(),warps=new Map(),lots=new Map();
- const slot=(u,q)=>{const k=u+'|'+q;if(!stock.has(k))stock.set(k,{unit:u,q,raw:0,wip:0,finished:0,rawValue:0,wipValue:0});return stock.get(k)};
+function books(f,stockOnly=false){
+ const heat=new Map(),stock=new Map(),transit=new Map(),packed=new Map(),warps=new Map(),lots=new Map();
+ const slot=(u,q)=>{const k=u+'|'+q;if(!stock.has(k))stock.set(k,{unit:u,q,raw:0,wip:0,heat:0,finished:0,rawValue:0,wipValue:0});return stock.get(k)};
  const warp=(machine,q)=>{const k=machine+'|'+q;if(!warps.has(k))warps.set(k,{machine,q,grams:0});return warps.get(k)};
  for(const e of ledger(f)){
    const s=e.unit&&e.q?slot(e.unit,e.q):null;
@@ -56,18 +148,29 @@ function books(f){
      if(e.kind==='move')transit.set(e.id,{...e,left:e.g});
      if(e.kind==='issue'){s.wip+=e.g;s.wipValue+=e.value}
      break;
+    case 'heatMove':
+     s.wip-=e.g;s.wipValue-=e.value;slot(e.to||e.unit,e.q).heat+=e.g;
+     heat.set(e.id,{...e,left:e.g});break;
+    case 'steamLoss':{
+     const h=heat.get(e.ref);h.left-=e.g;h.value-=e.value;slot(h.to||h.unit,e.q).heat-=e.g;break
+    }
     case 'pack':
-     s.wip-=e.g;s.wipValue-=e.value;s.finished+=e.g;
-     packed.set(e.serial,{...e,left:e.g});break;
+     if(e.heat){const h=heat.get(e.heat);h.left-=e.g;h.value-=e.value;slot(h.to||h.unit,e.q).heat-=e.g}
+     else{s.wip-=e.g;s.wipValue-=e.value}
+     slot(e.packedAt||e.unit,e.q).finished+=e.g;
+     if(!stockOnly)packed.set(e.serial,{...e,left:e.g});break;
     case 'voidPack':
-     s.wip+=e.g;s.wipValue+=e.value;s.finished-=e.g;packed.delete(e.serial);break;
+     if(e.heat){const h=heat.get(e.heat);h.left+=e.g;h.value+=e.value;slot(h.to||h.unit,e.q).heat+=e.g}
+     else{s.wip+=e.g;s.wipValue+=e.value}
+     slot(e.packedAt||e.unit,e.q).finished-=e.g;packed.delete(e.serial);break;
     case 'sale':case 'ship':
-     s.finished-=e.g;packed.get(e.serial).left-=e.g;
+     s.finished-=e.g;if(stockOnly)break;packed.get(e.serial).left-=e.g;
      if(e.kind==='ship'){lots.set(e.id,{...e,left:e.g});warp(e.warp,e.q).grams+=e.g}break;
     case 'returnKg':
-     s.finished+=e.g;packed.get(e.serial).left+=e.g;
+     s.finished+=e.g;if(stockOnly)break;packed.get(e.serial).left+=e.g;
      lots.get(e.ref).left-=e.g;warp(e.warp,e.q).grams-=e.g;break;
     case 'consume':case 'countWarp':{
+     if(stockOnly)break;
      const w=warp(e.warp,e.q);
      let taken=e.kind==='consume'?e.g:w.grams-e.g;
      w.grams-=taken;
@@ -80,9 +183,9 @@ function books(f){
     }
    }
  }
- return {stock,transit,packed,warps,lots,slot,warp};
+ return {heat,stock,transit,packed,warps,lots,slot,warp};
 }
-const dueFor=(f,b)=>b.value-total(ledger(f).filter(e=>['payVendor','payBill','payBalance'].includes(e.kind)&&e.ref===b.id),e=>e.value);
+const dueFor=(f,b)=>b.kind==='payrun'&&isVoided(f,b.id)?0:b.value-(b.carried||0)-(paymentIndex(f).paid.get(b.id)||0);
 const seriesOf=f=>rowsOf(f,'resetSeries').at(-1)?.month||rowsOf(f,'pack')[0]?.series||staffToday().slice(0,7);
 function stations(f,user){
  const items=[],d=staffData(f);
@@ -93,30 +196,39 @@ function stations(f,user){
      const a=staffLatest(d,mid+'-'+side),p=d.people.find(p=>p.id===(a.cover||a.base));
      const motor=m[side],q=gradeOf(f,motor.quality);
      if(!q||!p||p.status!=='staffActive'||p.unit!==m.unit||motor.state!=='active'||(user.role==='worker'&&p.link!==user.login))continue;
-     const item={mid,side,unit:m.unit,worker:p.id,colour:p.colour,spec:specOf(motor),tube:q.tube,since:a.date};
+     const item={mid,side,unit:m.unit,worker:p.id,workerName:p.name,colour:p.colour,spec:specOf(motor),tube:q.tube,since:[a.date,m.created,motor.since].filter(Boolean).sort().at(-1),version:q.version,fullCone:m.fullCone||0,spindles:m.spindles};
      items.push(item);pair.push(item);
    }
    if(pair.length===2&&pair[0].worker===pair[1].worker&&pair[0].spec===pair[1].spec)
      items.push({...pair[0],side:'AB',since:pair.map(v=>v.since).sort()[1]});
  }
- return items.map(s=>({...s,key:[s.mid,s.side,s.worker,s.spec,s.since].join('|')}));
+ return items.map(s=>({...s,key:[s.mid,s.side,s.worker,s.spec,s.since,...(s.version?[s.version]:[])].join('|')}));
 }
 function batches(f){
  const out=rowsOf(f,'settleBatch').map(r=>({...r,final:true}));
  for(const p of staffData(f).people)for(const h of p.history){
    if(h.cutoff)out.push({id:h.at,worker:p.id,date:h.date,unit:h.unit,g:h.cutoff.onGrams+h.cutoff.offGrams,final:false});
  }
+ if(!out.length)return out;
+ const covered=new Map(),closed=new Set(rowsOf(f,'closeBatch').map(e=>e.ref));
+ for(const c of livePacks(f))if(c.batch)covered.set(c.batch,(covered.get(c.batch)||0)+c.covered);
  for(const b of out){
-   b.used=total(livePacks(f).filter(c=>c.batch===b.id),c=>c.covered);
-   b.closed=rowsOf(f,'closeBatch').some(e=>e.ref===b.id);
+   b.used=covered.get(b.id)||0;
+   b.closed=closed.has(b.id);
  }
  return out;
 }
 function entryView(f,user){
  const pool=stations(f,user);
+ const pending=[...books(f,true).heat.values()].filter(h=>h.left);
+ for(const h of pending)if(h.station&&(user.role==='owner'||user.role==='helper'&&user.unit===h.to)){
+    pool.push({...h.station,key:'heat:'+h.id,transfer:h.id});
+ }
  const list=batches(f).filter(b=>!b.closed&&b.g>0&&(user.role==='owner'||(!b.final&&pool.some(s=>s.worker===b.worker))));
- return {pool,batches:list.map(({worker,id,date,final})=>({worker,id,date,final})),
-   recent:livePacks(f).filter(r=>r.actor===user.login&&r.unit===user.unit).slice(-10).map(receipt)};
+ const heat=pending.filter(h=>!h.station&&(pool.some(s=>s.unit===h.unit&&s.spec.split('/')[0]===h.q)||user.role==='owner'))
+  .map(({id,unit,q,left})=>({id,unit,q,left}));
+ return {pool,heat,batches:list.map(({worker,id,date,final,g,used})=>({worker,id,date,final,left:Math.max(0,g-used)})),
+   recent:livePacks(f).filter(r=>r.actor===user.login&&(r.packedAt||r.unit)===user.unit).slice(-100).map(receipt)};
 }
 const receipt=({date,serial,spec,cones,gross,g,op})=>({date,serial,spec,cones,gross,g,op});
 const locked=(f,date)=>ledger(f).findLast(e=>['finishYear','reopenYear'].includes(e.kind)&&e.year===fyOf(date))?.kind==='finishYear';
@@ -127,13 +239,15 @@ function postMill(db,x,user,record){
  insist(/^[a-zA-Z0-9-]{12,80}$/.test(x.op));
  const prior=a.find(e=>e.op===x.op);
  if(prior){
-   insist(prior.kind===kind&&prior.actor===user.login,'conflict');
-   return {result:kind,id:prior.id,receipt:kind==='pack'?receipt(prior):undefined};
+   insist((prior.kind===kind||kind==='dispatchList'&&prior.kind==='ship'&&prior.manifest===prior.id)&&prior.actor===user.login,'conflict');
+   if(prior.fingerprint)insist(prior.fingerprint===postingFingerprint(x),'conflict');
+   if(prior.kind==='pack')insist(!a.some(v=>v.kind==='voidPack'&&v.serial===prior.serial),'badScan');
+   return {result:kind,id:prior.id,replacement:prior.replacement,reprint:prior.reprint,receipt:kind==='pack'?receipt(prior):undefined};
  }
  const date=day(x.date||staffToday());insist(date<=staffToday(),'staffOrder');
  if(kind!=='reopenYear'&&kind!=='labelPrint')insist(!locked(f,date),'yearLock');
- const e={id:'E'+String(a.length+1).padStart(6,'0'),op:x.op,kind,date,at:new Date().toISOString(),actor:user.login};
- const b=books(f),person=staffData(f).people.find(p=>p.id===x.worker);
+ const e={fingerprint:postingFingerprint(x),id:'E'+String(a.length+1).padStart(6,'0'),op:x.op,kind,date,at:new Date().toISOString(),actor:user.login};
+ const b=books(f,kind==='pack'),person=staffData(f).people.find(p=>p.id===x.worker);
  const ref=k=>{const r=a.find(v=>v.id===x.ref&&v.kind===k);insist(r&&(k==='vendor'||r.date<=date));e.ref=r.id;return r};
  function unit(u=x.unit){insist(f.units.some(v=>v.code===u));e.unit=u}
  function quality(q=x.q){insist(gradeOf(f,q),'needGrade');e.q=q}
@@ -146,22 +260,89 @@ function postMill(db,x,user,record){
  }
  if(x.note)e.note=clean(x.note,200);
  switch(kind){
+ case 'gradeEdit':{
+   const g=a.find(r=>r.kind==='grade'&&r.id===x.ref);
+   insist(g&&(g.version||g.id)===x.basis,'stale');
+   insist(e.note);e.ref=g.id;e.code=clean(x.code,12).toUpperCase();
+   insist(/^[A-Z0-9_]+$/.test(e.code)&&!reservedQuality(f,e.code,g.id),'conflict');
+   e.name=clean(x.name);e.tube=scaled(x.tube,3,1,5000);e.low=scaled(x.low||0,3,0);
+   e.aliases=[...new Set([...(g.aliases||[]),g.q,e.code])];
+   e.before=[g.q,g.name,kg(g.tube),kg(g.low)].join(' · ');
+   e.after=[e.code,e.name,kg(e.tube),kg(e.low)].join(' · ');
+   insist(e.before!==e.after,'noChange');
+   for(const m of f.machines)for(const side of ['A','B'])if(m[side].quality===g.q){
+      m[side].quality=e.code;m.revision++;
+   }
+   break
+ }
+ case 'vendorEdit':{
+   const v=a.find(r=>r.kind==='vendor'&&r.id===x.ref);
+   insist(v&&(v.version||v.id)===x.basis,'stale');
+   e.ref=v.id;e.name=clean(x.name);insist(e.note&&e.name!==v.name,'noChange');
+   insist(!a.some(r=>r.kind==='vendor'&&r.id!==v.id&&r.name.toLowerCase()===e.name.toLowerCase()),'conflict');
+   e.before=v.name;e.after=e.name;break
+ }
+ case 'companyEdit':{
+   const idx=f.companies.indexOf(x.ref);
+   insist(idx>=0&&x.basis===String(a.length),'stale');
+   e.ref=x.ref;e.name=clean(x.name,80);insist(e.note&&e.name!==e.ref,'noChange');
+   const prior=a.findLast(r=>r.kind==='companyEdit'&&r.name===x.ref);
+   const names=new Set([...(prior?.aliases||[]),e.ref]);
+   const same=n=>n.toLowerCase()===e.name.toLowerCase()&&!names.has(n);
+   insist(!f.companies.some(same)&&!a.some(r=>r.kind==='companyEdit'&&r.aliases.some(same)),'conflict');
+   e.before=e.ref;e.after=e.name;e.aliases=[...names,e.name];f.companies[idx]=e.name;
+   break
+ }
+ case 'rpmCheck':{
+   const m=f.machines.find(m=>machineId(m)===x.mid);
+   insist(m&&['A','B'].includes(x.side)&&['owner','rpmEngineer'].includes(x.checkedBy));
+   insist(!m.created||date>=m.created,'staffOrder');unit(m.unit); e.mid=x.mid; e.side=x.side; e.checkedBy=x.checkedBy;
+   e.rpm=scaled(x.rpm,0,1,99999);
+   break
+ }
+ case 'dispatchList':return dispatchList(f,b,e,x,record);
+ case 'voidSlip':return reissue(f,e,x,record);
+ case 'heatMove':
+   unit();quality();e.g=scaled(x.kg);e.value=stockCost(b.slot(e.unit,e.q),'wip');
+   if(x.to&&x.to!==e.unit){
+     insist(f.units.some(u=>u.code===x.to&&u.heatEnabled!==false));
+     const source=stations(f,user).find(s=>s.key===x.station);
+     insist(source&&source.unit===e.unit&&source.spec.split('/')[0]===e.q&&source.since<=date,'checkMotor');
+     e.to=x.to;e.station={...source};
+   }break;
+ case 'steamLoss':{
+   const h=b.heat.get(ref('heatMove').id);
+   unit(h.unit);quality(h.q);e.g=scaled(x.kg);
+   insist(e.g<=h.left&&e.note,'invalid');e.value=portion(h.value,e.g,h.left);break;
+ }
  case 'grade':
-   e.q=clean(x.q,12).toUpperCase();insist(/^[A-Z0-9_]+$/.test(e.q)&&!gradeOf(f,e.q),'conflict');
-   e.name=clean(x.name);e.tube=scaled(x.tube,3,0,5000);e.low=scaled(x.low||0,3,0);break;
+   e.q=clean(x.q,12).toUpperCase();insist(/^[A-Z0-9_]+$/.test(e.q)&&!reservedQuality(f,e.q),'conflict');
+   e.name=clean(x.name);e.tube=scaled(x.tube,3,1,5000);e.low=scaled(x.low||0,3,0);break;
  case 'rate':
    quality();insist(['S','Z'].includes(x.direction));e.spec=[e.q,scaled(x.tpm,2)/100,x.direction].join('/');
-   e.rate=rupees(x.rate);insist(!a.some(r=>r.kind==='rate'&&r.spec===e.spec&&r.date===date),'conflict');break;
+   e.rate=rupees(x.rate);
+   insist(!effectiveRates(f).some(r=>r.spec===e.spec&&r.date===date),'useRateEdit');
+   insist(!rateImpact(f,e.spec,date,e.rate).packs.length,'useRateEdit');break;
+ case 'rateEdit':{
+   const prior=rateAt(f,x.spec,date);
+   insist(prior&&prior.id===x.ref&&x.basis===String(a.length),'rateRefresh');
+   insist(e.note);e.ref=prior.id;e.q=prior.q;e.spec=prior.spec;
+   e.rate=rupees(x.rate);e.oldRate=prior.rate;insist(e.rate!==prior.rate,'sameRate');
+   const impact=rateImpact(f,e.spec,date,e.rate);
+   insist(x.confirmed===String(impact.delta),'rateRefresh');
+   e.packIds=impact.packs.map(p=>p.id);e.delta=impact.delta;
+   break
+ }
  case 'vendor':
    e.name=clean(x.name);insist(!rowsOf(f,kind).some(r=>r.name.toLowerCase()===e.name.toLowerCase()),'conflict');break;
  case 'opening':case 'buy':
    unit();quality();company();e.g=scaled(x.kg);e.value=rupees(x.value,kind==='opening'?0:1);
    if(kind==='buy'){
      e.vendor=ref('vendor').name;e.bill=clean(x.bill);e.due=day(x.due);insist(e.due>=date);
-     insist(!rowsOf(f,'buy').some(r=>r.vendor===e.vendor&&r.company===e.company&&r.bill===e.bill&&r.q===e.q&&r.unit===e.unit&&fyOf(r.date)===fyOf(date)),'conflict');
+     insist(!rowsOf(f,'buy').some(r=>r.ref===e.ref&&r.company===e.company&&billKey(r.bill)===billKey(e.bill)&&r.q===e.q&&r.unit===e.unit&&fyOf(r.date)===fyOf(date)),'conflict');
    }break;
- case 'payVendor':case 'payBill':case 'payBalance':{
-   const bill=ref(({payVendor:'buy',payBill:'electric',payBalance:'payrun'})[kind]);
+ case 'collectSale':case 'payVendor':case 'payBill':case 'payBalance':{
+   const bill=ref(({payVendor:'buy',payBill:'electric',payBalance:'payrun',collectSale:'sale'})[kind]);
    e.unit=bill.unit;e.value=rupees(x.value);insist(e.value<=dueFor(f,bill),'overpaid');break;
  }
  case 'issue':case 'move':case 'adjust':{
@@ -178,21 +359,33 @@ function postMill(db,x,user,record){
  case 'pack':{
    const batch=x.batch?batches(f).find(v=>v.id===x.batch&&!v.closed):null;
    insist(!x.batch||batch,'conflict');
+   const route=b.heat.get(x.heat);
    let s=stations(f,user).find(i=>i.key===x.station);
+   if(route?.station){
+     insist((isOwner||user.role==='helper'&&route.to===user.unit)&&x.station==='heat:'+route.id&&!batch?.final,'checkMotor');
+     s=route.station;e.packedAt=route.to;
+   }
    if(batch?.final){insist(isOwner,'denied');s=batch.station}
    insist(s&&date>=s.since,'checkMotor');
    const p=staffData(f).people.find(p=>p.id===s.worker),h=personAt(p,date);
    insist(h&&(h.status!=='staffLeft'||batch?.final),'checkMotor');
    unit(s.unit);quality(s.spec.split('/')[0]);
    Object.assign(e,{worker:s.worker,colour:s.colour,mid:s.mid,side:s.side,spec:s.spec,tube:s.tube});
-   e.cones=scaled(x.cones,0,1,9999);e.gross=scaled(x.gross);e.tare=scaled(x.tare,3,0);
+   e.cones=scaled(x.cones,0,1,9999);e.gross=scaled(x.gross);e.tare=scaled(x.tare,3,1);
+   const machine=f.machines.find(m=>machineId(m)===s.mid);
+   insist(e.cones<=(machine?.spindles||400),'packLimit');
+   if(x.override==='checked')e.weightChecked=true;
    e.g=e.gross-e.tare-e.cones*e.tube;insist(e.g>0,'badNet');
-   e.value=stockCost(b.slot(e.unit,e.q),'wip');
+   if(x.heat){
+     const h=b.heat.get(x.heat);
+     insist(h&&h.unit===e.unit&&h.q===e.q&&date>=h.date&&e.g<=h.left,'shortStock');
+     e.heat=h.id;e.value=portion(h.value,e.g,h.left);
+   }else e.value=stockCost(b.slot(e.unit,e.q),'wip');
    // A delayed helper entry may arrive after another device issued or packed yarn.
    // The balance must cover it on the packing date and on every later date.
-   const history=a.filter(r=>r.unit===e.unit&&r.q===e.q&&
-    (['issue','pack','voidPack'].includes(r.kind)||(r.kind==='adjust'&&r.bucket==='wip')));
-   if(history.some(r=>r.date>date)){
+   const history=a.filter(r=>r.unit===e.unit&&r.q===e.q&&!r.heat&&
+    (['issue','pack','voidPack','heatMove'].includes(r.kind)||(r.kind==='adjust'&&r.bucket==='wip')));
+   if(!e.heat&&history.some(r=>r.date>date)){
      const delta=new Map();for(const h of history){
        delta.set(h.date,(delta.get(h.date)||0)+(['issue','voidPack'].includes(h.kind)?h.g:-h.g));
      }
@@ -213,21 +406,42 @@ function postMill(db,x,user,record){
    insist(!e.payG||e.rate,'needRate');
    if(!batch?.final)insist(!payLocked(f,e.worker,date),'paidLock');
    e.wage=costOf(e.payG,e.rate);insist(Number.isSafeInteger(e.wage));e.series=seriesOf(f);
-   const prefix=e.mid.split('-')[0]+'-'+e.q+'-'+e.mid.split('-')[1]+'-'+e.series.slice(2).replace('-','')+'-';
+   // SQL and printed carton numbers use the permanent code even after a rename.
+   const permanent=gradeOf(f,e.q).original||e.q;
+   const prefix=e.mid.split('-')[0]+'-'+permanent+'-'+e.mid.split('-')[1]+'-'+e.series.slice(2).replace('-','')+'-';
    e.serial=prefix+String(1+rowsOf(f,'pack').filter(c=>c.serial.startsWith(prefix)).length).padStart(4,'0');
    break;
  }
  case 'resetSeries':
    e.month=staffToday().slice(0,7);insist(e.month>seriesOf(f),'conflict');break;
- case 'labelPrint':{const c=carton();insist(isOwner||(c.actor===user.login&&c.unit===user.unit),'denied');break}
+ case 'labelPrint':{const c=carton();insist(isOwner||(c.actor===user.login&&(c.packedAt||c.unit)===user.unit),'denied');
+   e.reprint=rowsOf(f,'labelPrint').filter(r=>r.serial===e.serial).length;break}
  case 'voidPack':case 'allocate':case 'ship':case 'sale':{
    const c=carton();
-   if(kind==='allocate'){insist(!locked(f,c.date)&&e.note,'yearLock');e.previous=ownerOf(f,c);company();break}
+   if(kind==='allocate'){
+     insist(!locked(f,c.date),'yearLock');insist(e.note);
+     const before=assignmentOf(f,c);
+     if(x.basis!==undefined)insist(before.id===x.basis,'staffReload');
+     insist(before.date<=date,'stockOrder');
+     e.previous=ownerOf(f,c);
+     if(x.shares){
+       const list=parseList(x.shares);
+       const unique=new Set();
+       e.parts=list.map(item=>{
+         insist(item&&f.companies.includes(item.company)&&!unique.has(item.company),'conflict');
+         unique.add(item.company);
+         return {company:item.company,g:scaled(item.kg)};
+       });
+       insist(total(e.parts,p=>p.g)===c.g,'splitMismatch');
+       if(e.parts.length===1)e.company=e.parts[0].company;
+     }else company();
+     break
+   }
    if(kind==='voidPack'){
      insist(e.note&&!payLocked(f,c.worker,c.date)&&!locked(f,c.date)&&!a.some(r=>r.serial===c.serial&&['ship','sale'].includes(r.kind)),'paidLock');
-     e.value=c.value;e.g=c.g;break
+     e.value=c.value;e.g=c.g;if(c.packedAt)e.packedAt=c.packedAt;if(c.heat)e.heat=c.heat;break
    }
-   company();e.g=x.kg?scaled(x.kg):c.left;insist(e.g>0&&e.g<=c.left,'badScan');
+   company();e.unit=c.packedAt||c.unit;e.g=x.kg?scaled(x.kg):c.left;insist(e.g>0&&e.g<=c.left,'badScan');
    if(kind==='ship'){e.warp=clean(x.warp).toUpperCase();e.cones=e.g===c.g?c.cones:null;e.gross=e.g===c.g?c.gross:null}
    else {e.name=clean(x.name);e.value=rupees(x.value)}
    break;
@@ -240,22 +454,25 @@ function postMill(db,x,user,record){
  case 'consume':case 'countWarp':{
    quality();e.warp=clean(x.warp).toUpperCase();e.g=scaled(x.kg,3,kind==='countWarp'?0:1);
    const w=b.warp(e.warp,e.q);
+   if(kind==='countWarp'&&(!w.checked||w.checked<x.month)&&Math.abs(w.grams-e.g)>Math.max(5000,w.grams*.25))insist(e.note,'reviewCount');
    if(kind==='consume')insist(w.grams>=e.g,'shortStock');
-   else {e.month=day(x.month+'-01').slice(0,7);insist(e.month<=date.slice(0,7));insist(!w.checked||w.checked<e.month,'conflict');e.variance=e.g-w.grams;e.previous=w.grams}
+   else {e.month=day(x.month+'-01').slice(0,7);insist(!locked(f,e.month+'-01'),'yearLock');insist(e.month<=date.slice(0,7));insist(!w.checked||w.checked<e.month,'conflict');e.variance=e.g-w.grams;e.previous=w.grams}
    break
  }
  case 'electric':case 'expense':case 'materials':case 'repairJob':{
    if(kind==='repairJob'){
     const m=f.machines.find(m=>machineId(m)===x.mid);insist(m);unit(m.unit);e.mid=x.mid;
-    e.side=clean(x.side,2);insist(['A','B','AB'].includes(e.side));if(x.next)e.next=day(x.next);
+    e.side=clean(x.side,2);insist(['A','B','AB'].includes(e.side));if(x.next){e.next=day(x.next);insist(e.next>=date)}
    }else unit();
    e.value=rupees(x.value,kind==='repairJob'||kind==='materials'?0:1);
    if(kind==='electric'){
     e.kwh=scaled(x.kwh,2);e.share=scaled(x.share,2,0,10000);e.due=day(x.due);
     e.month=day(x.month+'-01').slice(0,7);
+    insist(e.month<=date.slice(0,7)&&e.due>=date);
+    insist(!locked(f,e.month+'-01'),'yearLock');
     insist(!a.some(r=>r.kind===kind&&r.unit===e.unit&&r.month===e.month),'conflict');
    }else if(kind==='materials'){
-     e.name=clean(x.name).toUpperCase();e.qty=scaled(x.qty,0)*(x.flow==='out'?-1:1);
+     insist(['in','out'].includes(x.flow));e.name=clean(x.name).toUpperCase();e.qty=scaled(x.qty,0)*(x.flow==='out'?-1:1);
      insist(total(rowsOf(f,kind).filter(r=>r.name===e.name&&r.unit===e.unit),r=>r.qty)+e.qty>=0,'shortStock');
    }else insist(e.note);
    break;
@@ -266,15 +483,71 @@ function postMill(db,x,user,record){
  }
  case 'finishYear':case 'reopenYear':{
    e.year=scaled(x.year,0,2000,2099);insist(e.year<fyOf(staffToday())&&e.note);
-   insist(locked(f,e.year+'-04-01')===(kind==='reopenYear'),'conflict');break;
+   insist(locked(f,e.year+'-04-01')===(kind==='reopenYear'),'conflict');
+   if(kind==='finishYear'){
+     const balances=new Map(),key=(company,q)=>JSON.stringify([company,q]);
+     for(const r of a)if(['opening','buy'].includes(r.kind)&&fyOf(r.date)===e.year){
+        const k=key(r.company,r.q);balances.set(k,(balances.get(k)||0)+r.g);
+     }
+     for(const c of livePacks(f))if(fyOf(c.date)===e.year){
+       const parts=companyWeights(f,c);insist(parts.length,'reviewFY');
+       for(const p of parts){const k=key(p.company,c.q);balances.set(k,(balances.get(k)||0)-p.g)}
+     }
+     insist([...balances.values()].every(n=>n>=0),'reviewFY');
+   }
+   break;
  }
  default:payEntry(f,e,x,person);
  }
  if(e.serial&&['ship','sale','returnKg'].includes(kind))insist(!a.some(r=>r.serial===e.serial&&['ship','sale','returnKg'].includes(r.kind)&&r.date>date),'stockOrder');
- if(e.unit&&e.q&&['buy','opening','move','issue','receive','adjust','voidPack'].includes(kind))
-   insist(!a.some(r=>r.unit===e.unit&&r.q===e.q&&r.date>date&&['buy','opening','move','issue','receive','pack','adjust','voidPack'].includes(r.kind)),'stockOrder');
+ if(e.unit&&e.q&&['buy','opening','move','issue','receive','adjust','voidPack','heatMove','steamLoss'].includes(kind))
+   insist(!a.some(r=>r.unit===e.unit&&r.q===e.q&&r.date>date&&['buy','opening','move','issue','receive','pack','adjust','voidPack','heatMove','steamLoss'].includes(r.kind)),'stockOrder');
  if(e.warp)insist(!a.some(r=>r.warp===e.warp&&r.q===e.q&&r.date>date),'stockOrder');
+ if(e.heat)insist(!a.some(r=>(r.heat===e.heat||r.ref===e.heat)&&r.date>date),'stockOrder');
+ if(kind==='pack')e.q=gradeOf(f,e.q).original||e.q;
  f.ledger??=[];f.ledger.push(e);
- return {...record(kind,e.serial||e.id),id:e.id,receipt:kind==='pack'?receipt(e):undefined};
+ return {...record(kind,e.before?e.before+' → '+e.after:e.serial||e.id,user.login,undefined,e.before?{reason:e.note,ref:e.ref}:{}),id:e.id,reprint:e.reprint,receipt:kind==='pack'?receipt(e):undefined};
  }catch(err){if(err.rule)return {result:err.rule};throw err}
+}
+
+// A reader may submit the same operation again after losing the first response.
+// Exclude transport fields so the encrypted retry and live request compare alike.
+function postingFingerprint(input){
+ const keys='action date worker unit ref q kg bill due month name company to bucket rate tpm direction gross tare cones heat station batch covered serial warp share kwh value recovery confirmed end start mode note mid side minutes next qty flow adjustment tube low year shares cartons basis'.split(' ');
+ if(input.action==='rateEdit'||input.action==='settleBatch')keys.push('spec');
+ if(input.action==='gradeEdit')keys.push('code');
+ if(input.action==='rpmCheck')keys.push('checkedBy','rpm');
+ if(input.override)keys.push('override');
+ const text=JSON.stringify(keys.filter(k=>input[k]!==undefined).map(k=>[k,input[k]]));
+ return typeof ledgerDigest==='function'?ledgerDigest(text):text;
+}
+function parseList(s){
+ let a;
+ try{a=JSON.parse(s)}catch{insist(false)}
+ insist(Array.isArray(a)&&a.length>0&&a.length<=100);
+ return a;
+}
+// Validate the entire scanned list before appending even the first shipment.
+// One normal ship row per carton preserves all existing FIFO/return calculations.
+function dispatchList(f,booksNow,e,x,record){
+ insist(f.companies.includes(x.company));
+ const warp=clean(x.warp).toUpperCase(),picked=new Set(),a=ledger(f);
+ const latest=new Map();
+ for(const r of a){
+   if(!r.warp||r.warp!==warp)continue;
+   if(!latest.has(r.q)||r.date>latest.get(r.q))latest.set(r.q,r.date);
+ }
+ const list=parseList(x.cartons).map((item,i)=>{
+   const c=item&&booksNow.packed.get(item.serial);
+   insist(c&&c.left>0&&c.left===item.left&&c.date<=e.date,'staleScan');
+   insist(!picked.has(c.serial),'conflict');picked.add(c.serial);
+   insist(!(latest.get(c.q)>e.date)&&!a.some(r=>r.serial===c.serial&&['ship','sale','returnKg'].includes(r.kind)&&r.date>e.date),'stockOrder');
+   const row={...e,kind:'ship',id:'E'+String(a.length+i+1).padStart(6,'0'),manifest:e.id,
+     warp,company:x.company,serial:c.serial,unit:c.packedAt||c.unit,q:c.q,g:c.left,
+     cones:c.g===c.left?c.cones:null,gross:c.g===c.left?c.gross:null};
+   if(i){row.op=crypto.randomUUID();delete row.fingerprint}
+   return row;
+ });
+ f.ledger??=[];f.ledger.push(...list);
+ return {...record('dispatchList',e.id+' · '+warp+' · '+list.length),id:e.id};
 }

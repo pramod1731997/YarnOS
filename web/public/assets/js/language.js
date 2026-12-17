@@ -109,6 +109,7 @@ let language = 'en';
 const t = key => words[key]?.[['en','hi','mr'].indexOf(language)] ?? key;
 
 function setLanguage(value) {
+  if(!['en','hi','mr'].includes(value))value=['en','hi','mr'].includes(language)?language:'en';
   language=value;
   document.documentElement.lang=value;
   el('language').value=value;

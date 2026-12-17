@@ -15,3 +15,8 @@ local.properties
 *.key
 setup.txt
 YarnOS-data/
+
+*.bak
+*.cer
+*.pfx
+*.tmp

@@ -46,6 +46,8 @@ const staffStates=['staffActive','staffLeave','staffLeft'];
 const staffModes=['staffRegular','staffCover','staffResume','staffRelease'];
 const staffDocs=['staffID','staffBank','staffPhoto'];
 const staffActions=['staffSave','staffAssign'];
+// 3.0 employee profiles stored rupees. New records and all calculations use paise.
+const salaryPaise=p=>p.amountPaise??Math.round((p.amount||0)*100);
 const staffData=f=>f.workforce??{people:[],events:[],version:0};
 const staffLatest=(data,motor)=>data.events.findLast(e=>e.motor===motor)??{base:'',cover:''};
 const staffMotorIds=f=>f.machines.flatMap(m=>['A','B'].map(side=>machineId(m)+'-'+side));
@@ -87,7 +89,7 @@ function changeStaff(db,x,record){
    const login=db.users.find(u=>u.login===link&&u.role===role);
    if(link&&(!login||(login.unit!==unit&&person?.link!==link)))return fail('invalid');
    const id=person?.id??'W'+String(d.people.length+1).padStart(4,'0');
-   const snapshot={id,name,phone,role,unit,service,colour,status:x.status,pay,amount,link,date,actor,at,
+   const snapshot={id,name,phone,role,unit,service,colour,status:x.status,pay,amountPaise:Math.round(amount*100),link,date,actor,at,
      joined:person?.joined??date,docs:staffDocs.filter(k=>x[k]==='on')};
    if(worker&&person?.pay==='staffFixed'&&pay==='staffKg'){
      if(!['01','16'].includes(date.slice(-2))||![x.onKg,x.offKg].every(v=>/^\d{1,6}(\.\d{1,3})?$/.test(v)))return fail('staffCut');
@@ -99,6 +101,8 @@ function changeStaff(db,x,record){
    subject=id;
  }else{
    if(!motors.includes(x.motor)||!staffModes.includes(x.mode))return fail('invalid');
+   const machine=f.machines.find(m=>machineId(m)===x.motor.slice(0,-2));
+   if(machine?.created&&date<machine.created)return fail('staffOrder');
    const last=staffLatest(d,x.motor);
    let {base,cover}=last;
    if(date<last.date||d.people.some(p=>(p.id===base||p.id===cover)&&date<p.date))return fail('staffOrder');
@@ -117,6 +121,7 @@ function changeStaff(db,x,record){
  return record(x.action,subject);
 }
 
+let openEngineerForm=false;
 function mountStaff(page,data){
  const f=data.factory,d=staffData(f),esc=escapeText;
  const opt=(v,title,chosen)=>`<option value="${esc(v)}" ${v===chosen?'selected':''}>${esc(title)}</option>`;
@@ -127,7 +132,7 @@ function mountStaff(page,data){
  const dateInput=(key,min='1900-01-01')=>field(key,'date','date',`min="${min}" max="${staffToday()}" value="${staffToday()}"`);
  const version=hidden('version',d.version),who=id=>d.people.find(p=>p.id===id);
  const title=p=>[p.id,p.name,p.colour].filter(Boolean).join(' · ');
- const payText=p=>t(p.pay)+(p.amount?' ₹'+p.amount:'');
+ const payText=p=>t(p.pay)+(salaryPaise(p)?' '+cash(salaryPaise(p)):'');
  const describe=p=>[p.service.join(', '),t(p.role),t(p.status),payText(p)].join(' · ');
  const submit=key=>`<button class="primary">${t(key)}</button>`;
  const rows=d.people.map(p=>line(title(p),describe(p),`<button type="button" data-person="${p.id}">${t('staffHistory')} ›</button>`)).join('');
@@ -137,19 +142,20 @@ function mountStaff(page,data){
    return m+' · '+(p?title(p)+' · '+t(p.status):t('staffFree'))+(e.cover?' ('+t('staffCover')+')':'');
  };
  page.innerHTML=`<section><div class="row heading"><h1>${t('workers')} · ${d.people.length}</h1>
+   <button type="button" id="newEngineer">+ ${t('addEngineer')}</button>
    <button type="button" data-person="">+ ${t('staffNew')}</button></div><p>${t('staffNotice')}</p>${rows}</section>
    <div class="pair"><section id="staffEditor"></section><section id="staffMotors"></section></div>`;
  const editor=el('staffEditor'),board=el('staffMotors');
- function edit(p){
+ function edit(p,role='worker'){
    const history=p?[...p.history.map(h=>({at:h.at,html:line(h.date+' · '+title(h),describe(h)+(h.cutoff?' · '+t('staffChange')+' '+h.cutoff.onGrams/1000+' + '+h.cutoff.offGrams/1000:'')+' · '+h.actor)})),
      ...d.events.filter(e=>staffInvolved(e,p.id)).map(e=>({at:e.at,html:line(e.date+' · '+e.motor,t(e.mode)+' · '+(e.cover||e.base||'—')+' · '+e.actor)}))]
      .sort((a,b)=>b.at.localeCompare(a.at)).map(h=>h.html).join(''):'';
-   editor.innerHTML=`<h2>${p?esc(title(p)):t('staffNew')}</h2>`+
+   editor.innerHTML=`<h2>${p?esc(title(p)):t(role==='staffEngineer'?'addEngineer':'staffNew')}</h2>`+
      (p?`<p>${t('staffJoin')} · ${p.joined}</p>`:'')+
      (p?.status==='staffLeft'?'':`<form data-action="staffSave">${version}${hidden('id',p?.id??'')}
      ${field('staffName','fullName','text','maxlength="80" value="'+esc(p?.name??'')+'"')}
      <label>${t('staffPhone')}<input name="phone" type="tel" pattern="[0-9]{10}" value="${esc(p?.phone??'')}"></label>
-     ${p?hidden('role',p.role)+t(p.role):select('role','role',list(staffRoles,'worker'))}
+     ${p?hidden('role',p.role)+t(p.role):select('role','role',list(staffRoles,role))}
      ${select('staffStatus','status',list(p?staffStates:staffStates.slice(0,2),p?.status))}
      ${dateInput(p?'staffDate':'staffJoin',p?.date)}
      <div id="staffFields"></div><p>${t('staffDocs')}</p>
@@ -175,7 +181,7 @@ function mountStaff(page,data){
      function money(){
        el('staffMoney').innerHTML=worker&&get('pay').value==='staffKg'?
          (p?.pay==='staffFixed'?'<p>'+t('staffChange')+'</p>'+field('staffOn','onKg','number','min="0" step="0.001"')+field('staffOff','offKg','number','min="0" step="0.001"'):''):
-         field(engineer?'staffFee':'staffRate','amount','number','min="0.01" step="0.01" value="'+(p?.amount||(engineer?1500:''))+'"');
+         field(engineer?'staffFee':'staffRate','amount','number','min="0.01" step="0.01" value="'+((p&&salaryPaise(p)/100)||(engineer?1500:''))+'"');
      }
      if(worker)get('pay').onchange=money;
      money();
@@ -183,7 +189,8 @@ function mountStaff(page,data){
    get('role').onchange=roleFields;roleFields();
  }
  page.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>{edit(who(b.dataset.person));editor.scrollIntoView({block:'start'})});
- edit();
+ el('newEngineer').onclick=()=>{edit(null,'staffEngineer');editor.scrollIntoView({block:'start'})};
+ edit(null,openEngineerForm?'staffEngineer':'worker');openEngineerForm=false;
  board.innerHTML='<h2>'+t('motors')+'</h2>';
  if(!motors.length){board.innerHTML+=button('factory');return}
  board.innerHTML+=`<form data-action="staffAssign">${version}${select('motor','motor',motors.map(m=>opt(m,motorText(m))).join(''))}
